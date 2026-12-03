@@ -413,3 +413,7 @@ boxplot(salinite.g.L. ~ site, data = hydro_final, las = 2)
 #ok, 2 valeurs extrêmes - à voir 
 
 # CONTINUER GRAPHES avec descripteurs par sites par ex ? A discuter 
+
+###IMPORTANT SUITE = les deux personnes ayant récolté les données sont ok pour 
+### FUSIONNET VAUCHERIA dans les données 
+### donc Vaucheria sp ==  Vaucheria dichotoma 
