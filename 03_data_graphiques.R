@@ -49,7 +49,11 @@ env$richesse_macro = rowSums(macrophytes[, cols_sp_macro]>0, na.rm=TRUE)
 dim(env)        # 51 lagunes on est bon
 sum(is.na(env))
 #IL Y A UN NA 
-#C'est SIGEAN LAGUNE 4 --> salinité en g/L
+#C'est SIGEAN LAGUNE 4 --> salinité en g/L  ---> Est-ce qu'on impute ou est-ce qu'on dégage la ligne ? Imputer avec la médiane des relevés du même site ? 
+
+## enregistrement de "env" pour avoir le total
+write.csv(env, "data/processed/1_Final/env.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
 
 # Une clr par site (palette Okabe-Ito OK pour les daltoniens)
 couleurs = palette.colors(8, "Okabe-Ito")
