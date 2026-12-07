@@ -377,6 +377,7 @@ write.csv(macro_pa_final, "data/processed/1_Final/macrophytes_pa_final.csv", row
 
 # Vérif°: j'essaye de lire 1 fichier
 test=read.csv("data/processed/1_Final/sels_final.csv")
+test_algues_final=read.csv("data/processed/1_Final/algues_final.csv")
 head(test)
 dim(test)
 #j'ai tout
@@ -429,48 +430,4 @@ if ("Vaucheria.sp." %in% names(algues)) {
 
 sum(algues$Vaucheria.cf.dichotoma)   # 24 lagunes = OK
 
-
-#### 9 = 1 tableau de travail pour les graphes (pas enregistré)
-#' pour bien visu les graphes dans R
-
-env = merge(hydro, sels_final, by = "code")
-env = merge(env, sediment_final, by = "code")
-env$site = factor(env$site)          # factor = R sait que c'est un groupe (8 sites donc 8 grps)
-
-# Richesse = nbr  taxons  dans chaque lagune
-#####PB ici ça marche plus 
-env$richesse_algues = rowSums(algues)
-env$richesse_macro = rowSums(macro_pa( -1])
-
-dim(env)        # 51 lagunes ou 50
-
-# Une clr par site (palette Okabe-Ito OK pour les daltoniens)
-couleurs = palette.colors(8, "Okabe-Ito")
-names(couleurs) = levels(env$site)
-col_site = couleurs[env$site]        # la couleur de chaque lagune
-
-# Les variables environnementales qu'on va explorer
-#' La salinité mais NA pour SIG_GSA_04 (OFL) 
-var_env = c("conductivite.mS.cm.", "hauteur_eau.cm.", "turbidite", "temperature", "chlorophylleA",
-            "silicates", "nitrites", "phosphates", "nitrates", "ammonium",
-            "Matière.organique", "Azote", "P2O5.TOTAL", "Calcaire.Total", "Fer.DTPA",
-            "Argile", "LimonsFins", "SablesGrossiers", "Masse.volumique", "C/N")
-
-
-###10. Déscription données : asymétrie 
-
-# f° pour istogrammes de toutes les variables dans une même fenêtre
-
-
-###11. Comment les var varient entre les sitesd'études
-
-# Boxplot par var, 1 grp par site, tout dans une même fenêtre
-
-
-# Richesse algues et macrophytes par site
-
-#' IMPORTANT PEC origine --> une différence d'algues entre sites peut venir de l'observateur et pas de la lagune
-
-
-###12. Corrélations entre var
 
