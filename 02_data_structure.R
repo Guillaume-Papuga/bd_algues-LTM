@@ -374,7 +374,7 @@ write.csv(sediment_final, "data/processed/1_Final/sediment_final.csv", row.names
 write.csv(algues_final, "data/processed/1_Final/algues_final.csv", row.names = FALSE, fileEncoding = "UTF-8")
 write.csv(macro_freq_final, "data/processed/1_Final/macrophytes_freq_final.csv", row.names = FALSE, fileEncoding = "UTF-8")
 write.csv(macro_pa_final, "data/processed/1_Final/macrophytes_pa_final.csv", row.names = FALSE, fileEncoding = "UTF-8")
-
+#
 # Vérif°: j'essaye de lire 1 fichier
 test=read.csv("data/processed/1_Final/sels_final.csv")
 test_algues_final=read.csv("data/processed/1_Final/algues_final.csv")
