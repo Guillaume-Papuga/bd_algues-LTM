@@ -9,7 +9,7 @@
 #' 
 
 macrophytes = read.csv("data/processed/1_Final/macrophytes_pa_final.csv")
-algues = read.csv("data/processed/1_Final/algues_final.csv")
+algues = read.csv("data/processed/1_Final/algues_final2.csv")
 hydro = read.csv("data/processed/1_Final/hydro_final.csv")
 sediment = read.csv("data/processed/1_Final/sediment_final.csv")
 sels = read.csv("data/processed/1_Final/sels_final.csv")
