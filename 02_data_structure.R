@@ -417,3 +417,61 @@ boxplot(salinite.g.L. ~ site, data = hydro_final, las = 2)
 ###IMPORTANT SUITE = les deux personnes ayant récolté les données sont ok pour 
 ### FUSIONNET VAUCHERIA dans les données 
 ### donc Vaucheria sp ==  Vaucheria dichotoma 
+
+#' Le "if" évite erreur quand on relance le script et que "Vaucheria.sp" existe plus
+if ("Vaucheria.sp." %in% names(algues)) {
+  algues$Vaucheria.cf.dichotoma = pmax(algues$Vaucheria.cf.dichotoma, algues$Vaucheria.sp.)
+  algues$Vaucheria.sp. = NULL        # on supprime la colonne fusionnée
+  # On réenregistre le tableau final
+  write.csv(algues, "data/processed/1_Final/algues_final.csv", row.names = FALSE, fileEncoding = "UTF-8")
+}
+
+
+sum(algues$Vaucheria.cf.dichotoma)   # 24 lagunes = OK
+
+
+#### 9 = 1 tableau de travail pour les graphes (pas enregistré)
+#' pour bien visu les graphes dans R
+
+env = merge(hydro, sels_final, by = "code")
+env = merge(env, sediment, by = "code")
+env$site = factor(env$site)          # factor = R sait que c'est un groupe (8 sites donc 8 grps)
+
+# Richesse = nbr  taxons  dans chaque lagune
+# match() remet les lignes des algues dans le même ordre que env
+env$richesse_algues = rowSums(algues[match(env$code, algues$code), algues_final])
+env$richesse_macro = rowSums(macro_pa[match(env$code, macro_pa$code), -1])
+env$source_algues = algues$source[match(env$code, algues$code)]
+
+dim(env)        # 51 lagunes ou 50
+
+# Une clr par site (palette Okabe-Ito OK pour les daltoniens)
+couleurs = palette.colors(8, "Okabe-Ito")
+names(couleurs) = levels(env$site)
+col_site = couleurs[env$site]        # la couleur de chaque lagune
+
+# Les variables environnementales qu'on va explorer
+#' La salinité mais NA pour SIG_GSA_04 (OFL) 
+var_env = c("conductivite.mS.cm.", "hauteur_eau.cm.", "turbidite", "temperature", "chlorophylleA",
+            "silicates", "nitrites", "phosphates", "nitrates", "ammonium",
+            "Matière.organique", "Azote", "P2O5.TOTAL", "Calcaire.Total", "Fer.DTPA",
+            "Argile", "LimonsFins", "SablesGrossiers", "Masse.volumique", "C/N")
+
+
+###10. Déscription données : asymétrie 
+
+# f° pour istogrammes de toutes les variables dans une même fenêtre
+
+
+###11. Comment les var varient entre les sitesd'études
+
+# Boxplot par var, 1 grp par site, tout dans une même fenêtre
+
+
+# Richesse algues et macrophytes par site
+
+#' IMPORTANT PEC origine --> une différence d'algues entre sites peut venir de l'observateur et pas de la lagune
+
+
+###12. Corrélations entre var
+
