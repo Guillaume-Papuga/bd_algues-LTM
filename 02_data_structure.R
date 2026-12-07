@@ -434,14 +434,13 @@ sum(algues$Vaucheria.cf.dichotoma)   # 24 lagunes = OK
 #' pour bien visu les graphes dans R
 
 env = merge(hydro, sels_final, by = "code")
-env = merge(env, sediment, by = "code")
+env = merge(env, sediment_final, by = "code")
 env$site = factor(env$site)          # factor = R sait que c'est un groupe (8 sites donc 8 grps)
 
 # Richesse = nbr  taxons  dans chaque lagune
-# match() remet les lignes des algues dans le même ordre que env
-env$richesse_algues = rowSums(algues[match(env$code, algues$code), algues_final])
-env$richesse_macro = rowSums(macro_pa[match(env$code, macro_pa$code), -1])
-env$source_algues = algues$source[match(env$code, algues$code)]
+#####PB ici ça marche plus 
+env$richesse_algues = rowSums(algues)
+env$richesse_macro = rowSums(macro_pa( -1])
 
 dim(env)        # 51 lagunes ou 50
 
