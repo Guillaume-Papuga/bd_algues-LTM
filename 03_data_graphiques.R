@@ -58,17 +58,89 @@ write.csv(env, "data/processed/1_Final/env.csv", row.names = FALSE, fileEncoding
 # Une clr par site (palette Okabe-Ito OK pour les daltoniens)
 couleurs = palette.colors(8, "Okabe-Ito")
 names(couleurs) = levels(env$site)
-col_site = couleurs[env$site]     # la couleur de chaque lagune
+col_site = couleurs[env$site]     # la couleur de chaque lagune pour faire graphs 
 
 
-###
+### Graphes simples 
 
-# f° pour istogrammes de toutes les variables dans une même fenêtre
+# histogrammes de toutes les variables dans une même fenêtre pour voir la 
+
+###sels dissouts
+par(mfrow = c(3, 2))
+
+for (v in names(sels[, -1])) {
+  hist(sels[[v]], main = v, xlab = "")
+}
+par(mfrow = c(1, 1))
+##' a priori il faudra réfléchir à tout log 
+##' pour les sels
+##' 
+
+###sédiments
+par(mfrow = c(2, 2))
+
+for (v in names(sediment[, -1])) {
+  hist(sediment[[v]], main = v, xlab = "")
+}
+par(mfrow = c(1, 1))
+#'c'est moins dégueu mais à discuter 
+
+###hydro
+str(hydro)
+hydro$turbidite=as.numeric(hydro$turbidite) #petit souci de format, passer la turbidité en numérique
+par(mfrow = c(2, 2))
+
+for (v in names((hydro)[7:12])) {
+  hist(hydro[[v]], main = v, xlab = "")
+}
+par(mfrow = c(1, 1))
+
+mean(hydro$turbidite)
+which(hydro$turbidite>400)
+#ON A SIGEAN QUI DEFONCE TOUS LES SCORES EN TURBIDITE
+
+###La même chose mais avec des boxplots 
+
+###sels dissous
+par(mfrow = c(2, 3))
+for (v in names(hydro)[7:12]) {
+  if (all(is.na(hydro[[v]]))) next   # passe les colonnes vides
+  boxplot(hydro[[v]], main = v, col = "lightblue", border = "grey30",
+          outline = FALSE, ylim = range(hydro[[v]], na.rm = TRUE))
+  stripchart(hydro[[v]], vertical = TRUE, method = "jitter",
+             pch = 16, col = adjustcolor("darkblue", alpha.f = 0.5), add = TRUE)
+}
+
+par(mfrow = c(1, 1))
 
 
-###11. Comment les var varient entre les sitesd'études
+###sediments
+par(mfrow = c(2, 3))
+for (v in names(sediment)[7:12]) {
+  if (all(is.na(sediment[[v]]))) next   # passe les colonnes vides
+  boxplot(sediment[[v]], main = v, col = "lightblue", border = "grey30",
+          outline = FALSE, ylim = range(sediment[[v]], na.rm = TRUE))
+  stripchart(sediment[[v]], vertical = TRUE, method = "jitter",
+             pch = 16, col = adjustcolor("darkblue", alpha.f = 0.5), add = TRUE)
+}
+par(mfrow = c(1, 1))
 
-# Boxplot par var, 1 grp par site, tout dans une même fenêtre
+
+### hydro
+par(mfrow = c(2, 3))
+for (v in names(hydro)[7:12]) {
+  if (all(is.na(hydro[[v]]))) next   # passe les colonnes vides
+  boxplot(hydro[[v]], main = v, col = "lightblue", border = "grey30",
+          outline = FALSE, ylim = range(hydro[[v]], na.rm = TRUE))
+  stripchart(hydro[[v]], vertical = TRUE, method = "jitter",
+             pch = 16, col = adjustcolor("darkblue", alpha.f = 0.5), add = TRUE)
+}
+par(mfrow = c(1, 1))
+
+
+###Comment les var varient entre les sites d'études
+
+# Boxplot par var, 1 grp = site = 1 clr, tout dans une même fenêtre
 
 
 # Richesse algues et macrophytes par site
