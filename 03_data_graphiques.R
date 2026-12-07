@@ -9,13 +9,13 @@
 #' 
 
 macrophytes = read.csv("data/processed/1_Final/macrophytes_pa_final.csv")
-algues = read.csv("data/processed/1_Final/algues_final2.csv")
+algues = read.csv("data/processed/1_Final/algues_final.csv")
 hydro = read.csv("data/processed/1_Final/hydro_final.csv")
 sediment = read.csv("data/processed/1_Final/sediment_final.csv")
 sels = read.csv("data/processed/1_Final/sels_final.csv")
 
 setdiff(algues$code, macrophytes$code)
-#On est bon 
+#On est bon, 0 différences
 
 #### 1. crée 1 tableau de travail pour les graphes 
 #' pour bien visu les graphes dans R
@@ -29,25 +29,35 @@ env$site = factor(env$site)  # en factor = R sait que c'est un groupe comme ça 
 
 # Richesse = nbr  taxons  dans chaque lagune
 #####PB ici ça marche plus 
-env$richesse_algues = rowSums(algues)
-env$richesse_macro = rowSums(macro_pa( -1])
+str(algues)   # pour vérifier quelles colonnes sont des espèces, et qu'elles sont bien numériques pour que je sache à partir de quoi colsum
+# à partir de la colonne 2
+str(macrophytes)
+# à partir de la colonne 3
 
-dim(env)        # 51 lagunes ou 50
+cols_sp_algues=2:ncol(algues)  #on somme à partir de la 2è col
+cols_sp_macro=3:ncol(macrophytes) #idem mais à partir de la 3è col
+
+#je rajoute la richesse dans mon tableau environnement
+env$richesse_algues = rowSums(algues[, cols_sp_algues]>0, na.rm=TRUE)
+#' je fais la somme pour l'ensemble des colonnes définies au dessus
+#' je rajoute 1 à chaque fois qu'une sp est présente
+#' fait ça pour chaque relevé et le range dans le tableau "env"
+#' et le na.rm sert à ignorer les NA pour éviter les bugs au cas où
+env$richesse_macro = rowSums(macrophytes[, cols_sp_macro]>0, na.rm=TRUE)
+#'même procédure mais pour macrophyres 
+
+dim(env)        # 51 lagunes on est bon
+sum(is.na(env))
+#IL Y A UN NA 
+#C'est SIGEAN LAGUNE 4 --> salinité en g/L
 
 # Une clr par site (palette Okabe-Ito OK pour les daltoniens)
 couleurs = palette.colors(8, "Okabe-Ito")
 names(couleurs) = levels(env$site)
-col_site = couleurs[env$site]        # la couleur de chaque lagune
-
-# Les variables environnementales qu'on va explorer
-#' La salinité mais NA pour SIG_GSA_04 (OFL) 
-var_env = c("conductivite.mS.cm.", "hauteur_eau.cm.", "turbidite", "temperature", "chlorophylleA",
-            "silicates", "nitrites", "phosphates", "nitrates", "ammonium",
-            "Matière.organique", "Azote", "P2O5.TOTAL", "Calcaire.Total", "Fer.DTPA",
-            "Argile", "LimonsFins", "SablesGrossiers", "Masse.volumique", "C/N")
+col_site = couleurs[env$site]     # la couleur de chaque lagune
 
 
-###10. Déscription données : asymétrie 
+###
 
 # f° pour istogrammes de toutes les variables dans une même fenêtre
 
