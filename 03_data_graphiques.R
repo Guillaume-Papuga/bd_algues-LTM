@@ -17,6 +17,9 @@ sels = read.csv("data/processed/1_Final/sels_final.csv")
 setdiff(algues$code, macrophytes$code)
 #On est bon, 0 différences
 
+hydro$turbidite=as.numeric(hydro$turbidite) #petit souci de format, passer la turbidité en numérique
+
+
 #### 1. crée 1 tableau de travail pour les graphes 
 #' pour bien visu les graphes dans R
 
@@ -87,7 +90,6 @@ par(mfrow = c(1, 1))
 
 ###hydro
 str(hydro)
-hydro$turbidite=as.numeric(hydro$turbidite) #petit souci de format, passer la turbidité en numérique
 par(mfrow = c(2, 2))
 
 for (v in names((hydro)[7:12])) {
@@ -98,6 +100,7 @@ par(mfrow = c(1, 1))
 mean(hydro$turbidite)
 which(hydro$turbidite>400)
 #ON A SIGEAN QUI DEFONCE TOUS LES SCORES EN TURBIDITE
+# avec les sites 45 et 48
 
 ###La même chose mais avec des boxplots 
 
@@ -141,12 +144,60 @@ par(mfrow = c(1, 1))
 ###Comment les var varient entre les sites d'études
 
 # Boxplot par var, 1 grp = site = 1 clr, tout dans une même fenêtre
-
-
 # Richesse algues et macrophytes par site
 
-#' IMPORTANT PEC origine --> une différence d'algues entre sites peut venir de l'observateur et pas de la lagune
+vars = names(env)[sapply(env, is.numeric)]
+vars = setdiff(vars, c("Lon", "Lat", "num_lagune", "richesse_algues", "richesse_macro"))
+
+par(mfrow = c(1, 1), mar = c(9, 4, 2, 1)) # marge du bas agrandie pour les noms de sites
+
+for (v in vars) {
+  if (all(is.na(env[[v]]))) next
+  boxplot(env[[v]] ~ env$site, main = v, xlab = "", ylab = "",
+          las = 2, col = couleurs, outline = FALSE,
+          ylim = range(env[[v]], na.rm = TRUE))
+  stripchart(env[[v]] ~ env$site, vertical = TRUE, method = "jitter",
+             pch = 16, cex = 0.7, col = "grey20", add = TRUE)
+}
+
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)   # remet les réglages par défaut
+
+# Richesse algues et macrophytes par site
+par(mfrow = c(1, 2), mar = c(9, 4, 2, 1))
+
+boxplot(richesse_algues ~ site, data = env, main = "Algues",
+        xlab = "", ylab = "Nombre de taxons", las = 2, col = couleurs)
+stripchart(richesse_algues ~ site, data = env, vertical = TRUE,
+           method = "jitter", pch = 16, col = "grey20", add = TRUE)
 
 
-###12. Corrélations entre var
+boxplot(richesse_macro ~ site, data = env, main = "Macrophytes",
+        xlab = "", ylab = "Nombre de taxons", las = 2, col = couleurs)
+stripchart(richesse_macro ~ site, data = env, vertical = TRUE,
+           method = "jitter", pch = 16, col = "grey20", add = TRUE)
 
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+
+
+### Log celles dont il y a besoin dans env et dans les jeux de données 
+
+###12. Corrélations entre var après avoir log
+# Je fais un objet avec que ce qui est numérique
+# et je cherche les corrélations que au sein d'un groupe de variables 
+#je mélange pas les tableaux ici sinon risque de cacher des liens qui peuvent etre
+# intéressants à regarder 
+hydro_num = hydro[, sapply(hydro, is.numeric)]
+hydro_num = hydro_num[, !(names(hydro_num) %in% c("Lon", "Lat", "num_lagune"))]
+
+sed_num  = sediment[, sapply(sediment, is.numeric)]
+sels_num = sels[, sapply(sels, is.numeric)]
+
+# Matrices de corrélation, arrondies pour la lecture
+round(cor(hydro_num, method = "spearman", use = "complete.obs"), 2)
+## serait bien de regarder de plus près la turbidité et la chlA, peut-être que la turbi 
+# à 500 c'est un bloom ?
+round(cor(sed_num,   method = "spearman", use = "complete.obs"), 2)
+round(cor(sels_num,  method = "spearman", use = "complete.obs"), 2)
+
+
+### COMMENTER JUSQU'ICI
