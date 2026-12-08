@@ -37,22 +37,25 @@ str(algues)   # pour vérifier quelles colonnes sont des espèces, et qu'elles s
 str(macrophytes)
 # à partir de la colonne 3
 
-cols_sp_algues=2:ncol(algues)  #on somme à partir de la 2è col
-cols_sp_macro=3:ncol(macrophytes) #idem mais à partir de la 3è col
 
+algues$richesse_algues = rowSums(algues[, sapply(algues, is.numeric)])
+macrophytes$richesse_macro = rowSums(macrophytes[, 3:ncol(macrophytes)])
+
+env = merge(env, algues[, c("code", "richesse_algues")], by = "code")
+env = merge(env, macrophytes[, c("code", "richesse_macro")], by = "code")
 #je rajoute la richesse dans mon tableau environnement
-env$richesse_algues = rowSums(algues[, cols_sp_algues]>0, na.rm=TRUE)
 #' je fais la somme pour l'ensemble des colonnes définies au dessus
 #' je rajoute 1 à chaque fois qu'une sp est présente
 #' fait ça pour chaque relevé et le range dans le tableau "env"
 #' et le na.rm sert à ignorer les NA pour éviter les bugs au cas où
-env$richesse_macro = rowSums(macrophytes[, cols_sp_macro]>0, na.rm=TRUE)
 #'même procédure mais pour macrophyres 
 
 dim(env)        # 51 lagunes on est bon
 sum(is.na(env))
 #IL Y A UN NA 
 #C'est SIGEAN LAGUNE 4 --> salinité en g/L  ---> Est-ce qu'on impute ou est-ce qu'on dégage la ligne ? Imputer avec la médiane des relevés du même site ? 
+####IMPORTANT c'est une OFL ! 
+
 
 ## enregistrement de "env" pour avoir le total
 write.csv(env, "data/processed/1_Final/env.csv", row.names = FALSE, fileEncoding = "UTF-8")
@@ -106,11 +109,11 @@ which(hydro$turbidite>400)
 
 ###sels dissous
 par(mfrow = c(2, 3))
-for (v in names(hydro)[7:12]) {
-  if (all(is.na(hydro[[v]]))) next   # passe les colonnes vides
-  boxplot(hydro[[v]], main = v, col = "lightblue", border = "grey30",
-          outline = FALSE, ylim = range(hydro[[v]], na.rm = TRUE))
-  stripchart(hydro[[v]], vertical = TRUE, method = "jitter",
+for (v in names(sels)[-1]) {        # bloc sels
+  if (all(is.na(sels[[v]]))) next   # passe les colonnes vides
+  boxplot(sels[[v]], main = v, col = "lightblue", border = "grey30",
+          outline = FALSE, ylim = range(sels[[v]], na.rm = TRUE))
+  stripchart(sels[[v]], vertical = TRUE, method = "jitter",
              pch = 16, col = adjustcolor("darkblue", alpha.f = 0.5), add = TRUE)
 }
 
@@ -119,7 +122,7 @@ par(mfrow = c(1, 1))
 
 ###sediments
 par(mfrow = c(2, 3))
-for (v in names(sediment)[7:12]) {
+for (v in names(sediment)[-1]) {
   if (all(is.na(sediment[[v]]))) next   # passe les colonnes vides
   boxplot(sediment[[v]], main = v, col = "lightblue", border = "grey30",
           outline = FALSE, ylim = range(sediment[[v]], na.rm = TRUE))
