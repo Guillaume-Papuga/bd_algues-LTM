@@ -91,11 +91,24 @@ emprise <- st_bbox(c(xmin = min(coord$Lon) - marge, xmax = max(coord$Lon) + marg
                      ymin = min(coord$Lat) - marge, ymax = max(coord$Lat) + marge),
                    crs = st_crs(4326))
 
-# Fond : départements d'Occitanie (FRJ) et de PACA (FRL)
-fond <- gisco_get_nuts(year = "2021", resolution = "01",
-                       nuts_level = 3, country = "FR") |>
-  filter(startsWith(NUTS_ID, "FRJ") | startsWith(NUTS_ID, "FRL")) |>
-  st_transform(4326)
+fichier_fond <- "fond_departements.rds"
+
+if (!file.exists(fichier_fond)) {
+  fond <- lapply(c("11", "12", "13", "30", "34", "66", "81", "84"), function(dep) {
+    url <- sprintf("https://geo.api.gouv.fr/departements/%s/communes?fields=nom,code&format=geojson&geometry=contour", dep)
+    f <- tempfile(fileext = ".geojson")
+    download.file(url, f, mode = "wb", quiet = TRUE)
+    st_read(f, quiet = TRUE)
+  }) |>
+    bind_rows() |>
+    st_transform(4326) |>
+    st_make_valid() |>
+    mutate(dep = substr(code, 1, 2)) |>
+    group_by(dep) |>
+    summarise()
+  saveRDS(fond, fichier_fond)
+}
+fond <- readRDS(fichier_fond)
 
 # Cours d'eau (Natural Earth, téléchargés automatiquement)
 rivieres <- ne_download(scale = 10, type = "rivers_lake_centerlines",
@@ -116,7 +129,7 @@ sites_rich <- st_as_sf(rich_site, coords = c("Lon", "Lat"), crs = 4326)
 
 p_carte <- ggplot() +
   # Fond de carte
-  geom_sf(data = fond, fill = "grey95", color = "grey60", linewidth = 0.3) +
+  geom_sf(data = fond, fill = "grey98", color = "grey60", linewidth = 0.3) +
   geom_sf(data = rivieres, color = "#7fb3d5", linewidth = 0.5) +
   # Repères géographiques
   geom_sf(data = villes, shape = 15, size = 1.6, color = "grey30") +
