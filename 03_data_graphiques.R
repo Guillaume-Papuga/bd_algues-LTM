@@ -204,3 +204,66 @@ round(cor(sels_num,  method = "spearman", use = "complete.obs"), 2)
 
 
 ### COMMENTER JUSQU'ICI
+
+### SUITE : on va réfléchir à dégager la température et SB la turbidité mais à réfléchir 
+# ce qui va être important à garder c'est selon moi : 
+#' La ChlA, la MVA, la hauteur en eau, etc etc --> à discuter 
+#' 
+#' 
+#' IMPORTANT A NOTER : On a un bassin versant différent à chaque fois donc on peut essayer de faire des conclusions et
+#' des recherches sur les bassins versants 
+#' 
+
+###Pour la salinité : courbe de distribution sur toutes les données printemps 2025 
+plot(density(hydro_num$salinite.g.L., na.rm = TRUE),
+     main = "Distribution de la salinité", xlab = "Salinité (g/L)")
+
+
+###Pour la turbidité : courbe de distribution sur toutes les données printemps 2025 
+plot(density(hydro_num$turbidite),
+     main = "Distribution de la turbidité", xlab = "Turbidité")
+
+
+###Regarder les corrélations entre hauteur en eau et turbidité
+plot(hydro_num$hauteur_eau.cm., hydro_num$turbidite, pch = 16,
+     xlab = "Hauteur d'eau (cm)", ylab = "Turbidité", log = "y")
+
+cor.test(hydro_num$hauteur_eau.cm., hydro$turbidite, method = "spearman")
+
+#Non pas de lien dans ces données 
+
+###et pour les 2 turbidité=500 à Sigean, quelle hauteur en eau 
+hydro_num$hauteur_eau.cm.[hydro_num$turbidite==500]
+# on a des valeurs de 7 et 5 en hauteur en eau pour les 2 sites à turbidité = 500 
+mean(hydro_num$hauteur_eau.cm.)
+min(hydro_num$hauteur_eau.cm.)
+head(sort(hydro_num$hauteur_eau.cm.), 4)
+
+hydro_num$turbidite[hydro_num$hauteur_eau.cm.==5]
+
+# Bon ben pas de lien simple direct entre la turbidité et la hauteur en eau 
+
+
+### et lien entre salinité et hauteur en eau
+plot(hydro_num$hauteur_eau.cm., hydro_num$salinite.g.L., pch = 16,
+     xlab = "Hauteur d'eau (cm)", ylab = "Salinité g/L", log = "y")
+
+cor.test(hydro_num$hauteur_eau.cm., hydro_num$salinite.g.L., method = "spearman")
+
+###Non pas de corrélation 
+
+
+###Nombre de lagunes sans algues : 
+sum(env$richesse_algues==0)
+###Nombre de lagunes sans macrophytes : 
+sum(env$richesse_macro==0)
+
+cor(hydro_num$temperature, hydro_num$hauteur_eau.cm.)
+
+###Nombre de lagunes sans algues NI macrophytes 
+sum(env$richesse_algues == 0 & env$richesse_macro == 0)
+### 3 lagunes sans rien 
+which(env$richesse_algues == 0 & env$richesse_macro == 0)
+
+
+
