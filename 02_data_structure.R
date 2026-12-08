@@ -250,6 +250,12 @@ str(algues)
 dim(algues)                 # 56 lagunes avec 20 taxons + code_site et source
 sum(duplicated(algues$code))  # pas de doublon ici
 
+### Fusion des Vaucheria
+algues$Vaucheria.cf.dichotoma = pmax(algues$Vaucheria.cf.dichotoma, algues$Vaucheria.sp.)
+algues$Vaucheria.sp. = NULL
+sum(algues$Vaucheria.cf.dichotoma)   # OK
+
+
 # Hydro avec les dates (2023-2025)  - 1 ligne = 1 lagune à 1 date
 hydro_serie=read.csv("data/processed/data_hydro_2023_2025.csv")
 str(hydro_serie)      # la salinité est en texte à cause des OFL --> je les mettrai en NA
@@ -419,15 +425,7 @@ boxplot(salinite.g.L. ~ site, data = hydro_final, las = 2)
 ### FUSIONNET VAUCHERIA dans les données 
 ### donc Vaucheria sp ==  Vaucheria dichotoma 
 
-#' Le "if" évite erreur quand on relance le script et que "Vaucheria.sp" existe plus
-if ("Vaucheria.sp." %in% names(algues)) {
-  algues$Vaucheria.cf.dichotoma = pmax(algues$Vaucheria.cf.dichotoma, algues$Vaucheria.sp.)
-  algues$Vaucheria.sp. = NULL        # on supprime la colonne fusionnée
-  # On réenregistre le tableau final
-  write.csv(algues, "data/processed/1_Final/algues_final.csv", row.names = FALSE, fileEncoding = "UTF-8")
-}
 
 
-sum(algues$Vaucheria.cf.dichotoma)   # 24 lagunes = OK
 
 
