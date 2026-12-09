@@ -5,6 +5,7 @@
 # Packages ---------------------------------------------------------------------
 # install.packages(c("giscoR", "rnaturalearth", "ggspatial", "ggrepel", "sf"))
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 library(sf)
 library(giscoR)
@@ -215,7 +216,109 @@ ggplot(rich_ab2, aes(x = rich_macro, y = rich_algue)) +
 
 
 ####
-sel <- read.csv("../data_sel.csv")
+sel <- read.csv("./data/processed/data_sel.csv")
 sel <- sel |>
   filter(!grepl("_co", ID_LAG))
+str(sel)
 
+g_cam <- sel[sel$Site== "Grande Camargue",]
+head(g_cam)
+
+
+sels <- c("silicates", "nitrites", "phosphates", "nitrates", "ammonium")
+
+
+limites <- sel_long |>
+  filter(!is.na(valeur)) |>
+  group_by(sel) |>
+  summarise(min = min(valeur), max = max(valeur), .groups = "drop") |>
+  pivot_longer(c(min, max), values_to = "valeur")
+
+serie_site <- function(nom) {
+  d <- filter(sel_long, Site == nom)
+  dates_prelev <- sort(unique(d$date))
+  
+  ggplot(d, aes(x = date, y = valeur, color = ID_LAG, group = ID_LAG)) +
+    geom_blank(data = limites, aes(y = valeur), inherit.aes = FALSE) +  # même échelle partout
+    geom_line(linewidth = 0.6) +
+    geom_point(size = 2) +
+    facet_wrap(~ sel, scales = "free_y", ncol = 2, axes = "all_x") +
+    scale_x_date(breaks = dates_prelev, date_labels = "%m/%y",
+                 guide = guide_axis(angle = 45)) +
+    scale_color_brewer(palette = "Set2", name = "Lagune") +
+    labs(x = NULL, y = "Concentration", title = nom) +
+    theme_minimal(base_size = 12) +
+    theme(panel.grid.minor = element_blank(),
+          strip.text = element_text(face = "bold"))
+}
+
+sites  <- unique(sel_long$Site)
+series <- lapply(sites, serie_site)
+names(series) <- sites
+
+for (s in sites) print(series[[s]])
+
+
+#### sérié temporelle hydro
+
+hydro <- read.csv("./data/processed/data_hydro_2023_2025.csv")
+head(hydro)
+
+
+
+# Paramètres à tracer, avec leur nom d'affichage
+params <- c(turbidite             = "Turbidité",
+            temperature           = "Température",
+            hauteur_eau.cm.       = "Hauteur d'eau (cm)",
+            salinite.g.L.         = "Salinité (g/L)",
+            conductivite.mS.cm.   = "Conductivité (mS/cm)",
+            chlorophylleA         = "Chlorophylle a")
+params <- params[names(params) %in% names(hydro)]
+
+# Format long, mêmes noms de colonnes que pour sel
+hydro_long <- hydro |>
+  mutate(date = as.Date(paste0(date_releve, "-01")),
+         across(all_of(names(params)), as.numeric)) |>      # salinité lue en texte
+  pivot_longer(all_of(names(params)), names_to = "param", values_to = "valeur") |>
+  transmute(Site = site, ID_LAG = code, date,
+            param = factor(param, levels = names(params), labels = params),
+            valeur)
+
+# Fonction générique : une figure par site, même échelle pour tous les sites
+serie_site <- function(nom, data) {
+  d <- filter(data, Site == nom, !is.na(valeur))
+  dates_prelev <- sort(unique(d$date))
+  
+  limites <- data |>
+    filter(!is.na(valeur)) |>
+    group_by(param) |>
+    summarise(min = min(valeur), max = max(valeur), .groups = "drop") |>
+    pivot_longer(c(min, max), values_to = "valeur")
+  
+  ggplot(d, aes(x = date, y = valeur, color = ID_LAG, group = ID_LAG)) +
+    geom_blank(data = limites, aes(y = valeur), inherit.aes = FALSE) +
+    geom_line(linewidth = 0.6) +
+    geom_point(size = 2) +
+    facet_wrap(~ param, scales = "free_y", ncol = 2, axes = "all_x") +
+    scale_x_date(breaks = dates_prelev, date_labels = "%m/%y",
+                 guide = guide_axis(angle = 45)) +
+    scale_color_brewer(palette = "Set2", name = "Lagune") +
+    labs(x = NULL, y = NULL, title = nom) +
+    theme_minimal(base_size = 12) +
+    theme(panel.grid.minor = element_blank(),
+          strip.text = element_text(face = "bold"))
+}
+
+sites_h  <- unique(hydro_long$Site)
+series_h <- lapply(sites_h, serie_site, data = hydro_long)
+names(series_h) <- sites_h
+
+for (s in sites_h) print(series_h[[s]])
+
+
+
+
+
+
+sed  <- read.csv("./data/processed/1_Final/sediment_final.csv")
+cor(sed[c(2:15)],)
