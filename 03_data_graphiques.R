@@ -269,9 +269,115 @@ which(env$richesse_algues == 0 & env$richesse_macro == 0)
 
 ####Puisque lien logique entre chlA et P (avec le phytoP) et que possiblement 
 #certains sites + enrichis que d'autres avec +/- agri et viticulture +
-# pâtures + tourisme et urbanisation --> essayer en log et sans log
-plot(chla ~ P, data = env, log = "xy", col = couleurs[site], pch = 19,
-     cex = 1 + richesse_macro / 2,
-     xlab = "Phosphates (µM)", ylab = "Chlorophylle a")
+# pâtures + tourisme et urbanisation 
+
+####Graphe qui mmontre la richesse par lagune et par site (clr) sur échelle log 
+#en fonction de la concentration en phosphates et en ChlA
+
+#avec échelle log pour macrophytes
+sites=factor(env$site)   
+cols=unname(palette.colors(palette = "Okabe-Ito"))[2:(nlevels(sites) + 1)] #permet de choper les couleurs 
+#couleurs OK pour daltoniens 
+#Tout sauf le noir
+par(mar = c(5, 4, 4, 8), xpd = TRUE) #pour avoir la bonne taille de graphe, et pour pouvoir sortir la légende du graphique sinon ça cache
+plot(env$chlorophylleA~env$phosphates, log = "xy", #pour avoir les graduations sur échelle logarithmique
+     col = cols[sites], #j'applique ma couleur
+     pch = 19, cex = 1 + env$richesse_macro / 2,
+     xlab = "Phosphates (µM, échelle log)", ylab = "Chlorophylle a (échelle log)",
+     main = "Richesse en macrophytes par lagunes et sites (clr) \n classées en fonction des phosphates et de la clrA" )
+
+legend("topright", inset = c(-0.37, 0), legend = levels(sites), col = cols,
+       pch = 19, bty = "n", title = "Site")
 
 
+#avec échelle log pour algues
+par(mar = c(5, 4, 4, 8), xpd = TRUE) #pour avoir la bonne taille de graphe, et pour pouvoir sortir la légende du graphique sinon ça cache
+plot(env$chlorophylleA~env$phosphates, log = "xy", #pour avoir les graduations sur échelle logarithmique
+     col = cols[sites], #j'applique ma couleur
+     pch = 19, cex = 1 + env$richesse_algues / 2,
+     xlab = "Phosphates (µM, échelle log)", ylab = "Chlorophylle a (échelle log)",
+     main = "Richesse en algues par lagunes et sites (clr) \n classées en fonction des phosphates et de la clrA")
+
+legend("topright", inset = c(-0.37, 0), legend = levels(sites), col = cols,
+       pch = 19, bty = "n", title = "Site")
+
+sum(env$richesse_algues)
+sum(env$richesse_macro)
+
+###toutes lagunes comprises, on tombe sur 2x plus d'espèces d'algues que de macrophytes
+# 118 VS 60
+
+### COMMENTAIRES
+#'
+#'
+#'
+#'
+#'
+#'
+
+
+
+##### Sous-jeu de données par site comparaison algues VS macrophytes 
+## 1. Richesse par site pour chaque groupe
+occ_alg   <- tapply(env$richesse_algues, sites, sum)
+occ_macro <- tapply(env$richesse_macro,  sites, sum)
+
+# rapport global (le "patron" de référence)
+ratio_global <- sum(occ_alg) / sum(occ_macro)
+ratio_global
+#on revoit bien qu'on a quasi 2x plus d'algues toutes lagunes confondues
+
+# rapport par site
+ratio <- occ_alg / occ_macro
+round(ratio, 3)
+# sigean = 0 car pas du tout d'algues 
+#pour Canet St Nazaire, potentiellement un des plus eutrophisés
+# on a 3 fois plus d'espèces d'algues que de macrophytes 
+# mais attention on n'a pas les abondances ni les recouvrement 
+# donc veut rien dire
+
+
+
+##################################################################"
+#'Tableau qui résume pour chaque espèce / genre d'algues et de macrophytes
+#'dans quel(s) site(s) on les a vues 
+#'pour voir si une espèce / un genre est uniquement à un endroit par ex
+#'##################################################################"
+
+##### Tableau : dans quel(s) site(s) chaque taxon a été trouvé
+
+## 1. Récupérer le site de chaque lagune depuis env, via le code
+site_alg=env$site[match(algues$code, env$code)]
+site_macro=env$site[match(macrophytes$code, env$code)]
+sum(is.na(site_alg)); sum(is.na(site_macro))   # doit donner 0 et 0
+#OK
+
+## 2. Ne garder que les colonnes de taxons
+esp_alg=algues[, -1]                       # espèces à partir de la colonne 2
+esp_alg=esp_alg[, !(names(esp_alg) %in% c("richesse_algues", "source"))]
+
+esp_macro=macrophytes[, 3:ncol(macrophytes)] # espèces à partir de la colonne 3
+esp_macro=esp_macro[, !(names(esp_macro) %in% "richesse_macro")]
+
+## 3. Pour chaque taxon : liste des sites où il est présent = avec Claude
+liste_sites <- function(esp, site, groupe) {
+  res <- data.frame(taxon = colnames(esp), groupe = groupe)
+  res$sites   <- sapply(esp, function(x) paste(sort(unique(as.character(site[which(x > 0)]))), collapse = ", "))
+  res$n_sites <- sapply(esp, function(x) length(unique(site[which(x > 0)])))
+  res
+}
+#OK
+
+tab_taxons=rbind(liste_sites(esp_alg,   site_alg,   "Algue"),
+                    liste_sites(esp_macro, site_macro, "Macrophyte"))
+tab_taxons=tab_taxons[order(tab_taxons$groupe, tab_taxons$taxon), ]
+tab_taxons
+
+###Retirer les espèces ou taxons jamais rencontrés (donc avec n_sites=0)
+tab_taxons <- tab_taxons[tab_taxons$n_sites > 0, ]
+nrow(tab_taxons)
+
+# nombre de taxons restants : 27 en comptant "algue épiphyte de caillou"
+
+write.csv(tab_taxons, "data/processed/1_Final/taxons_par_site.csv",
+          row.names = FALSE, fileEncoding = "UTF-8")
