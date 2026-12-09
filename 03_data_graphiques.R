@@ -374,10 +374,101 @@ tab_taxons=tab_taxons[order(tab_taxons$groupe, tab_taxons$taxon), ]
 tab_taxons
 
 ###Retirer les espèces ou taxons jamais rencontrés (donc avec n_sites=0)
-tab_taxons <- tab_taxons[tab_taxons$n_sites > 0, ]
+tab_taxons=tab_taxons[tab_taxons$n_sites > 0, ]
 nrow(tab_taxons)
 
 # nombre de taxons restants : 27 en comptant "algue épiphyte de caillou"
 
 write.csv(tab_taxons, "data/processed/1_Final/taxons_par_site.csv",
           row.names = FALSE, fileEncoding = "UTF-8")
+
+####Commentaire : 
+#' on a des espèces retrouvées dans la plupart des sites (>= 5/8) : 
+#' - Cladophora.vagabunda
+#' - Ulva.intestinalis
+#' - Vaucheria.cf.dichotoma
+#' - Althenia.filiformis
+#' - Ruppia.maritima
+#'  == espèces courantes 
+
+#' et on a des espèces/taxons qu'on retrouve a contrario dans seulement 1 site sur les 8 =
+#' - Binuclearia.sp.
+#' - Callithamnion.corymbosum
+#' - Ceramium.ciliatum
+#' - Cf.Ulothrix
+#' - Chaetomorpha.lima
+#' - Diatoma.ou.algue.beue
+#' - Ectocarpaceae.sp.
+#' - Mougeotia.sp.
+#' - Ulva.rigida
+#' - Chara.canescens
+#' - Riella.sp.
+#' - Ruppia.sp (même que Ruppia maritima peut-être ?)
+#' - Tolypella.hispanica
+#' 
+
+##################################################################"
+#' Utilisation de ce tableau pour résumer l'info de composition en présence/absence
+#'##################################################################"
+tab_taxons=read.csv("data/processed/1_Final/taxons_par_site.csv", fileEncoding = "UTF-8")
+
+## 1. Nombre de taxons et à quel point ils sont répandus
+table(tab_taxons$groupe)                    # nb de taxons par groupe = 19 algues et 8 macrophytes
+table(tab_taxons$n_sites, tab$groupe)       # nb de taxons vus dans 1, 2, … sites
+###COMMENTAIRE IMPORTANT ECOLOGIE DES COMM : 
+#' La richesse en algues est > 2.4 X supérieure à celle des macrophytes (19 contre 8 taxons), 
+#' mais les deux groupes ont globalement la même structure d'occurrence : 
+#' environ 50% des taxons dans chaque groupe est observée dans un seul site, 
+#' alors qu'une petite partie des taxons (Cladophora vagabunda, Vaucheria cf. dichotoma, Althenia filiformis, 
+#' Ruppia maritima) est présent dans la majorité des sites
+#' = TYPIQUE
+
+
+## 2. Nombre de taxons par site et par groupe (Avec Claude)
+lst <- strsplit(tab_taxons$sites, ", ")     # découpe la colonne "sites" en liste
+table(rep(tab_taxons$groupe, lengths(lst)), unlist(lst))
+#' les plus déséquilibrés sont : 
+#' --> Canet St Nazaire avec entre 4 et 5 fois plus d'espèces d'algues que d'espèces de macrophytes
+#' Orpellières avec que des sp d'algues
+#' --> et Sigean avec aucune algue et 3 sp de macrophytes 
+#' Plus de RS en algues dans : CAN, Grande camargue, Orpellières, petit Bagnas
+#' Plus de RS en macrophytes dans Sigean seulement (car aucune algue, et RS macro = 3)
+
+#' MAIS pas le même nombre de lagunes comparées par site
+
+## 3. Taxons vus dans un seul site, par site et par groupe
+exclu=tab_taxons[tab_taxons$n_sites == 1, ]
+table(exclu$groupe, exclu$sites)
+#' Sortie OK : 10 algues + 4 macrophytes exclusifs
+#'DONC on a : 
+#'#---------
+#'-> L'étang de Pissevaches dont la seule exclu est l'algue épiphyte caillou dont on se fiche
+#' La Grande Motte et Sigean sont absents du tableau = 0 taxon exclusif (à rajouter
+#' avec des 0 si on présente le tableau peut-être pour pas qu'on croit qu'ils sont zappés)
+#'
+#' ATTENTION : une partie des exclusivités tombe après nettoyage nomenclature
+#' - Pissevaches : seule exclu = "Algue épiphyte de caillou" --> pas un taxon
+#' - Orpellières : 1 des 2 exclus = "Diatoma ou algue bleue" --> identif incertaine
+#' - Grande Camargue : macrophyte exclu = Ruppia sp --> potentiellement R. maritima
+#'   (si on fusionne, plus d'exclu macrophyte pour Grande Camargue)
+#' --> à régler AVANT de figer les chiffres 
+#'
+#' IMPORTANT ++ : 2 patrons symétriques
+#'
+#' 1= Canet St Nazaire = site des algues exclusives (3)
+#'    Chaetomorpha lima, Mougeotia sp., Ulva rigida
+#'    Ulva et Chaetomorpha = connues pour proliferation en milieu enrichi
+#'    --> va dans le sens d'un site + eutrophisé (cohérent avec fortes valeurs
+#'    de phosphates et chlA sur les graphes) 
+#'
+#' 2=Salins du Relais = site des macrophytes exclusifs (3)
+#'    Chara canescens, Riella sp., Tolypella hispanica
+#'    = characées + hépatique aquatique, typiques lagunes temporaires
+#'    saumâtres à salées, souvent patrimoniales : chercher si celles-ci le sont dans notre context
+#'    
+#'
+#' Ici on a des exclusivités = 
+#' -->  dépendant effort d'échantillonnage 
+table(env$site)
+#' --> écrire "observé slmt dans ce sitee"
+#'     = signifie pas que le taxon ou l'sp n'est pas réellement présent dans les autres lagunes/sites
