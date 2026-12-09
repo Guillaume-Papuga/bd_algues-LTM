@@ -216,21 +216,19 @@ ggplot(rich_ab2, aes(x = rich_macro, y = rich_algue)) +
 
 
 ####
-sel <- read.csv("./data/processed/data_sel.csv")
-sel <- sel |>
+sel <- read.csv("./data/processed/data_sel.csv") |>
   filter(!grepl("_co", ID_LAG))
-str(sel)
-
-g_cam <- sel[sel$Site== "Grande Camargue",]
-head(g_cam)
-
 
 sels <- c("silicates", "nitrites", "phosphates", "nitrates", "ammonium")
 
+sel_long <- sel |>
+  mutate(date = as.Date(paste0(date, "-01"))) |>
+  pivot_longer(all_of(sels), names_to = "param", values_to = "valeur")
 
+# Limites globales par sel, pour que tous les sites aient la même échelle
 limites <- sel_long |>
   filter(!is.na(valeur)) |>
-  group_by(sel) |>
+  group_by(param) |>
   summarise(min = min(valeur), max = max(valeur), .groups = "drop") |>
   pivot_longer(c(min, max), values_to = "valeur")
 
@@ -242,10 +240,10 @@ serie_site <- function(nom) {
     geom_blank(data = limites, aes(y = valeur), inherit.aes = FALSE) +  # même échelle partout
     geom_line(linewidth = 0.6) +
     geom_point(size = 2) +
-    facet_wrap(~ sel, scales = "free_y", ncol = 2, axes = "all_x") +
+    facet_wrap(~ param, scales = "free_y", ncol = 2, axes = "all_x") +
     scale_x_date(breaks = dates_prelev, date_labels = "%m/%y",
                  guide = guide_axis(angle = 45)) +
-    scale_color_brewer(palette = "Set2", name = "Lagune") +
+    scale_color_hue(name = "Lagune") +
     labs(x = NULL, y = "Concentration", title = nom) +
     theme_minimal(base_size = 12) +
     theme(panel.grid.minor = element_blank(),
@@ -256,7 +254,8 @@ sites  <- unique(sel_long$Site)
 series <- lapply(sites, serie_site)
 names(series) <- sites
 
-for (s in sites) print(series[[s]])
+series[["Grande Camargue"]]            # un site
+for (s in sites) print(series[[s]])    # tous les sites
 
 
 #### sérié temporelle hydro
@@ -315,10 +314,3 @@ names(series_h) <- sites_h
 
 for (s in sites_h) print(series_h[[s]])
 
-
-
-
-
-
-sed  <- read.csv("./data/processed/1_Final/sediment_final.csv")
-cor(sed[c(2:15)],)
