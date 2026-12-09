@@ -268,7 +268,10 @@ which(env$richesse_algues == 0 & env$richesse_macro == 0)
 
 
 ####Puisque lien logique entre chlA et P (avec le phytoP) et que possiblement 
-#certains sites + enrichis que d'autres --> essayer en log et sans log
+#certains sites + enrichis que d'autres avec +/- agri et viticulture +
+# pâtures + tourisme et urbanisation --> essayer en log et sans log
 plot(chla ~ P, data = env, log = "xy", col = couleurs[site], pch = 19,
      cex = 1 + richesse_macro / 2,
      xlab = "Phosphates (µM)", ylab = "Chlorophylle a")
+
+
