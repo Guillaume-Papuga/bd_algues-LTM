@@ -23,7 +23,7 @@ macro <- read.csv(file.path(dossier, "macrophytes_pa_final.csv"))[, -2]
 
 algue$Diatoma.ou.algue.beue <- NULL
 algue$Algue.épiphyte.de.caillou <- NULL
-
+colnames(macro)
 # Codes présents chez les algues mais pas chez les macrophytes (exclus ensuite)
 setdiff(algue$code, macro$code)
 
@@ -335,6 +335,9 @@ macro  <- read.csv(file.path(dossier, "macrophytes_pa_final.csv"))[, -2]
 commun <- inner_join(algue, macro, by = "code")
 taxa   <- setdiff(names(commun), "code")
 rich_code <- tibble(code = commun$code, richesse = rowSums(commun[, taxa]))
+
+algue$Diatoma.ou.algue.beue <- NULL
+algue$Algue.épiphyte.de.caillou <- NULL
 
 # Points : une ligne par lagune
 pts <- coord |>
