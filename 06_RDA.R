@@ -1,0 +1,260 @@
+############################################################
+# 06_rda.R
+# db-RDA : composition des lagunes (Jaccard) ~ variables environnementales
+############################################################
+
+############################################################
+# 1. Packages et données
+############################################################
+library(vegan)
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+
+dossier <- "data/processed/1_Final"
+env   <- read.csv(file.path(dossier, "env.csv"))
+algue <- read.csv(file.path(dossier, "algues_final.csv"))[, -21]
+macro <- read.csv(file.path(dossier, "macrophytes_pa_final.csv"))[, -2]
+
+algue$Diatoma.ou.algue.beue <- NULL
+algue$Algue.épiphyte.de.caillou <- NULL
+rownames(env) <- env$code
+
+
+############################################################
+# 2. Variables environnementales
+############################################################
+d <- env[, c(7:31)]
+
+# on agrège limon fin et grossier ensemble, avec les argiles leur somme fait 1 (proportion)
+d$limon <- d$LimonsFins + d$LimonsGrossiers
+d$sable <- d$SablesFins + d$SablesGrossiers
+
+d$LimonsFins <- NULL
+d$LimonsGrossiers <- NULL
+d$SablesFins <- NULL
+d$SablesGrossiers <- NULL
+
+# salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
+d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 70
+
+# choix des variables :
+# on enlève sable car corrélé à argile et limon
+d$sable <- NULL
+d$conductivite.mS.cm. <- NULL
+d$turbidite <- NULL
+d$temperature <- NULL
+# matière organique corrélée à C et azote
+d$C <- NULL
+d$Azote <- NULL
+
+var_sel <- c("salinite.g.L.", "chlorophylleA", "silicates", "nitrates", "phosphates",
+             "X.C.N.", "Matière.organique", "matière.sèche", "Masse.volumique")
+
+
+############################################################
+# 3. Taxa (présence/absence) et site de chaque lagune
+############################################################
+pa <- inner_join(algue, macro, by = "code")     # lagunes présentes dans les deux tableaux
+rownames(pa) <- pa$code
+pa$code <- NULL
+
+site <- factor(env$site[match(rownames(pa), env$code)])
+anyNA(site)                                      # doit afficher FALSE
+cols <- setNames(palette.colors(nlevels(site), "Dark2"), levels(site))
+
+
+############################################################
+# 4. db-RDA avec les variables retenues (var_sel)
+############################################################
+vars <- as.data.frame(scale(d[rownames(pa), var_sel]))   # mêmes lagunes, variables centrées-réduites
+anyNA(vars)                                              # doit afficher FALSE
+
+# espèce fictive présente partout : évite les NaN entre deux lagunes vides
+dbr <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars,
+             distance = "jaccard", binary = TRUE)
+
+dbr
+RsquareAdj(dbr)                                          # R2 ajusté
+anova(dbr, permutations = 9999)                          # modèle global
+anova(dbr, by = "term", permutations = 9999)             # effet de chaque variable
+vif.cca(dbr)                                             # colinéarité (> 10 : problème)
+
+plot(dbr, scaling = 2)
+
+
+############################################################
+# 5. db-RDA avec toutes les variables de d, puis sélection pas à pas
+############################################################
+vars_all <- as.data.frame(scale(d[rownames(pa), ]))
+anyNA(vars_all)                                          # doit afficher FALSE
+ncol(vars_all)                                           # nombre de variables
+
+dbr_all <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars_all,
+                 distance = "jaccard", binary = TRUE)
+
+dbr_all
+RsquareAdj(dbr_all)                                      # R2 ajusté du modèle complet
+anova(dbr_all, permutations = 999)                       # modèle global
+anova(dbr_all, by = "margin", permutations = 999)        # effet de chaque variable
+vif.cca(dbr_all)                                         # colinéarité (> 10 : problème)
+
+# Sélection ascendante sur le R2 ajusté
+dbr0 <- dbrda(cbind(pa, dummy = 1) ~ 1, data = vars_all,
+              distance = "jaccard", binary = TRUE)       # modèle vide
+
+dbr_sel <- ordiR2step(dbr0, scope = formula(dbr_all),    # variables candidates
+                      permutations = 999)
+
+dbr_sel                                                  # modèle retenu
+dbr_sel$anova                                            # ordre d'entrée des variables
+RsquareAdj(dbr_sel)
+anova(dbr_sel, by = "margin", permutations = 999)
+
+var_sel2 <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.",
+              "silicates", "phosphates")
+setdiff(var_sel2, names(d))        # doit renvoyer character(0)
+
+vars2 <- as.data.frame(scale(d[rownames(pa), var_sel2]))
+anyNA(vars2)                       # doit afficher FALSE
+
+dbr_sel2 <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars2,
+                  distance = "jaccard", binary = TRUE)
+
+dbr_sel2
+RsquareAdj(dbr_sel2)
+anova(dbr_sel2, permutations = 9999)
+anova(dbr_sel2, by = "margin", permutations = 9999)
+vif.cca(dbr_sel2)
+
+mod <- dbr_sel2                    # pour le triplot
+############################################################
+# 6. Richesses en algues et macrophytes (variables passives)
+############################################################
+mod <- dbr_sel          # modèle à représenter : dbr, dbr_all ou dbr_sel
+# (si dbr_sel a moins de 2 axes, prendre dbr)
+
+taxa_alg   <- setdiff(names(algue), "code")
+taxa_macro <- setdiff(names(macro), "code")
+rich <- data.frame(rich_alg   = rowSums(pa[, taxa_alg]),
+                   rich_macro = rowSums(pa[, taxa_macro]))
+
+# projetées a posteriori sur l'ordination, sans influencer les axes
+ef <- envfit(mod, rich, scaling = 2, permutations = 999)
+ef                                                       # r2 et p-value de chaque richesse
+
+# version sur les combinaisons linéaires (part expliquée par l'environnement)
+ef_lc <- envfit(mod, rich, scaling = 2, display = "lc", permutations = 999)
+ef_lc
+
+
+############################################################
+# 7. Triplot : lagunes, taxa, variables, richesses
+############################################################
+# Lagunes et variables du modèle (axes 1 et 2)
+sc_sites <- as.data.frame(scores(mod, display = "sites", choices = 1:2, scaling = 2))
+sc_vars  <- as.data.frame(scores(mod, display = "bp",    choices = 1:2, scaling = 2))
+names(sc_sites) <- names(sc_vars) <- c("A1", "A2")
+sc_sites$site    <- site
+sc_vars$variable <- rownames(sc_vars)
+
+# Taxa : moyenne pondérée des positions des lagunes où ils sont présents
+sc_taxa <- as.data.frame(wascores(sc_sites[, c("A1", "A2")], pa))
+names(sc_taxa) <- c("A1", "A2")
+sc_taxa$taxon <- rownames(sc_taxa)
+sc_taxa <- na.omit(sc_taxa)                              # taxa absents de toutes les lagunes
+
+# Taxa à étiqueter : ceux qui s'éloignent du centre (les autres restent en petits points)
+dist_taxa <- sqrt(sc_taxa$A1^2 + sc_taxa$A2^2)
+taxa_lab  <- sc_taxa[dist_taxa > quantile(dist_taxa, 0.4), ]
+
+# Richesses projetées a posteriori
+sc_pas <- as.data.frame(scores(ef, display = "vectors"))   # ou ef_lc
+names(sc_pas) <- c("A1", "A2")
+sc_pas$variable <- c("Richesse algues", "Richesse macrophytes")
+
+# Flèches mises à l'échelle du nuage de lagunes
+k <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_vars$A1)),
+               max(abs(sc_sites$A2)) / max(abs(sc_vars$A2)))
+sc_vars[, c("A1", "A2")] <- sc_vars[, c("A1", "A2")] * k
+
+k2 <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_pas$A1)),
+                max(abs(sc_sites$A2)) / max(abs(sc_pas$A2)))
+sc_pas[, c("A1", "A2")] <- sc_pas[, c("A1", "A2")] * k2
+
+# % de variance totale expliquée par chaque axe contraint
+pct <- round(100 * mod$CCA$eig[1:2] / mod$tot.chi, 1)
+
+p_triplot <- ggplot() +
+  geom_hline(yintercept = 0, colour = "grey60", linetype = "dashed") +
+  geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed") +
+  stat_ellipse(data = sc_sites, aes(A1, A2, colour = site, fill = site),
+               geom = "polygon", type = "norm", level = 0.6,
+               alpha = 0.08, linewidth = 0.5) +
+  geom_point(data = sc_taxa, aes(A1, A2), colour = "grey75", size = 1) +
+  geom_point(data = sc_sites, aes(A1, A2, colour = site), size = 2.5, alpha = 0.9) +
+  geom_text_repel(data = taxa_lab, aes(A1, A2, label = taxon),
+                  size = 2.5, colour = "grey45", fontface = "italic",
+                  bg.color = "white", bg.r = 0.15, max.overlaps = Inf) +
+  geom_segment(data = sc_vars, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")), colour = "grey20") +
+  geom_text_repel(data = sc_vars, aes(A1, A2, label = variable),
+                  size = 3.8, colour = "grey10", fontface = "bold",
+                  bg.color = "white", bg.r = 0.15, max.overlaps = Inf) +
+  geom_segment(data = sc_pas, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")),
+               colour = "firebrick", linetype = "dashed") +
+  geom_text_repel(data = sc_pas, aes(A1, A2, label = variable),
+                  size = 3.8, colour = "firebrick", fontface = "italic",
+                  bg.color = "white", bg.r = 0.15, max.overlaps = Inf) +
+  scale_colour_manual(values = cols) +
+  scale_fill_manual(values = cols, guide = "none") +
+  labs(x = paste0("dbRDA1 (", pct[1], " %)"),
+       y = paste0("dbRDA2 (", pct[2], " %)"),
+       colour = "Site") +
+  coord_equal() +
+  theme_classic()
+
+p_triplot
+
+
+
+# install.packages("plotly")
+library(plotly)
+
+mod <- dbr_sel2                     # il faut au moins 3 axes contraints
+
+sc3 <- as.data.frame(scores(mod, display = "sites", choices = 1:3, scaling = 2))
+bp3 <- as.data.frame(scores(mod, display = "bp",    choices = 1:3, scaling = 2))
+names(sc3) <- names(bp3) <- c("A1", "A2", "A3")
+sc3$site <- site
+sc3$code <- rownames(sc3)
+bp3$variable <- rownames(bp3)
+
+# Flèches mises à l'échelle du nuage de lagunes
+k <- 0.8 * min(max(abs(sc3$A1)) / max(abs(bp3$A1)),
+               max(abs(sc3$A2)) / max(abs(bp3$A2)),
+               max(abs(sc3$A3)) / max(abs(bp3$A3)))
+bp3[, c("A1", "A2", "A3")] <- bp3[, c("A1", "A2", "A3")] * k
+
+pct3 <- round(100 * mod$CCA$eig[1:3] / mod$tot.chi, 1)
+
+p3d <- plot_ly() |>
+  add_markers(data = sc3, x = ~A1, y = ~A2, z = ~A3,
+              color = ~site, colors = cols, text = ~code,
+              marker = list(size = 4))
+
+# Une flèche par variable
+for (i in seq_len(nrow(bp3))) {
+  p3d <- add_trace(p3d, type = "scatter3d", mode = "lines+text",
+                   x = c(0, bp3$A1[i]), y = c(0, bp3$A2[i]), z = c(0, bp3$A3[i]),
+                   text = c("", bp3$variable[i]),
+                   line = list(color = "grey30", width = 4),
+                   showlegend = FALSE)
+}
+
+p3d <- p3d |> layout(scene = list(
+  xaxis = list(title = paste0("dbRDA1 (", pct3[1], " %)")),
+  yaxis = list(title = paste0("dbRDA2 (", pct3[2], " %)")),
+  zaxis = list(title = paste0("dbRDA3 (", pct3[3], " %)"))))
+p3d

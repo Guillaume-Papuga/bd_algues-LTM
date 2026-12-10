@@ -54,7 +54,8 @@ d$conductivite.mS.cm. <- NULL
 d$turbidite <- NULL
 d$temperature <- NULL
 # matière organique corrélée à C et azote
-d$Matière.organique <- NULL
+d$C <- NULL
+
 d$Azote <- NULL
 
 
