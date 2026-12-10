@@ -68,7 +68,6 @@ cols <- setNames(palette.colors(nlevels(site), "Dark2"), levels(site))
 # 4. db-RDA avec les variables retenues (var_sel)
 ############################################################
 vars <- as.data.frame(scale(d[rownames(pa), var_sel]))   # mêmes lagunes, variables centrées-réduites
-anyNA(vars)                                              # doit afficher FALSE
 
 # espèce fictive présente partout : évite les NaN entre deux lagunes vides
 dbr <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars,
@@ -99,7 +98,25 @@ anova(dbr_all, permutations = 999)                       # modèle global
 anova(dbr_all, by = "margin", permutations = 999)        # effet de chaque variable
 vif.cca(dbr_all)                                         # colinéarité (> 10 : problème)
 
+
+
+var_ret <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.", "silicates", "phosphates")
+
+brut <- d[rownames(pa), var_ret]
+
+par(mfrow = c(2, 3))
+for (v in var_ret) {
+  hist(brut[[v]], main = v, xlab = "", ylab = "Nombre de lagunes",
+       col = "grey60", border = "white")
+}
+par(mfrow = c(1, 1))
 # Sélection ascendante sur le R2 ajusté
+
+vars_all$silicates  <- log1p(vars_all$silicates)
+vars_all$phosphates <- log1p(vars_all$phosphates)
+hist(vars_all$silicates)
+hist(vars_all$phosphates)
+
 dbr0 <- dbrda(cbind(pa, dummy = 1) ~ 1, data = vars_all,
               distance = "jaccard", binary = TRUE)       # modèle vide
 
@@ -258,3 +275,30 @@ p3d <- p3d |> layout(scene = list(
   yaxis = list(title = paste0("dbRDA2 (", pct3[2], " %)")),
   zaxis = list(title = paste0("dbRDA3 (", pct3[3], " %)"))))
 p3d
+
+###########"
+
+#install.packages("bipartite")
+library(bipartite)
+
+taxa_alg   <- setdiff(names(algue), "code")
+taxa_macro <- setdiff(names(macro), "code")
+
+# Matrice de co-occurrence : algues (lignes) x macrophytes (colonnes)
+cooc <- t(as.matrix(pa[, taxa_alg])) %*% as.matrix(pa[, taxa_macro])
+cooc <- cooc[rowSums(cooc) > 0, colSums(cooc) > 0]       # retire les taxons absents partout
+dim(cooc)
+
+# 1. Matrice visuelle (plus foncé = plus de lagunes partagées)
+visweb(cooc)
+
+# 2. Graphe bipartite
+plot(bipartite_web(cooc))
+
+# 3. Indices du réseau
+networklevel(cooc, index = c("connectance", "weighted NODF", "H2"))
+
+# 4. Modules : groupes d'algues et de macrophytes qui reviennent ensemble
+mod_bip <- computeModules(cooc)
+plotModuleWeb(mod_bip)
+mod_bip@likelihood                                       # modularité Q
