@@ -313,4 +313,75 @@ series_h <- lapply(sites_h, serie_site, data = hydro_long)
 names(series_h) <- sites_h
 
 for (s in sites_h) print(series_h[[s]])
+###
+
+
+
+############################################################
+# 8 cartes de richesse spécifique, fond OpenStreetMap en gris clair
+############################################################
+# install.packages("ggspatial")   # si besoin
+library(sf); library(dplyr); library(ggplot2)
+library(maptiles); library(tidyterra); library(patchwork); library(ggspatial)
+
+# ---------- 1. Richesse par lagune ----------
+dossier <- "data/processed/1_Final"
+coord  <- read.csv(file.path(dossier, "hydro_final.csv"))[, 1:5]
+algue  <- read.csv(file.path(dossier, "algues_final.csv"))[, -21]
+macro  <- read.csv(file.path(dossier, "macrophytes_pa_final.csv"))[, -2]
+commun <- inner_join(algue, macro, by = "code")
+taxa   <- setdiff(names(commun), "code")
+rich_code <- tibble(code = commun$code, richesse = rowSums(commun[, taxa]))
+
+# Points : une ligne par lagune
+pts <- coord |>
+  left_join(rich_code, by = "code") |>
+  filter(!is.na(Lon), !is.na(Lat)) |>
+  st_as_sf(coords = c("Lon", "Lat"), crs = 4326, remove = FALSE)
+
+lim   <- range(pts$richesse, na.rm = TRUE)   # même échelle de couleur pour les 8 cartes
+sites <- sort(unique(pts$site))
+
+# ---------- 2. Une carte par site (zoom et échelle propres à chaque site) ----------
+carte_site <- function(s, taille_min = 800) {   # taille minimale de la fenêtre, en mètres
+  p  <- filter(pts, site == s) |> st_transform(2154)
+  bb <- st_bbox(p)
+  cx <- mean(c(bb["xmin"], bb["xmax"]))
+  cy <- mean(c(bb["ymin"], bb["ymax"]))
+  d  <- max(bb["xmax"] - bb["xmin"], bb["ymax"] - bb["ymin"], taille_min) / 2 * 1.5
+  xl <- c(cx - d, cx + d)
+  yl <- c(cy - d, cy + d)
+  
+  # niveau de zoom des tuiles adapté à la taille de la fenêtre
+  z <- min(15, max(11, round(log2(5e7 / d))))
+  
+  # tuiles OpenStreetMap sur la fenêtre, passées en gris clair
+  zone <- st_as_sfc(st_bbox(c(xmin = xl[1], ymin = yl[1], xmax = xl[2], ymax = yl[2]),
+                            crs = st_crs(2154)))
+  fond <- get_tiles(zone, provider = "OpenStreetMap", zoom = z, crop = TRUE)
+  w    <- 0.6                                   # 0 = tout gris, 1 = couleurs d'origine
+  gris <- (terra::app(fond, "mean") + 255) / 2
+  fond <- w * fond + (1 - w) * c(gris, gris, gris)
+  
+  ggplot() +
+    geom_spatraster_rgb(data = fond) +
+    geom_sf(data = p, aes(fill = richesse), shape = 21, size = 3.5,
+            colour = "grey20", stroke = 0.4) +
+    scale_fill_distiller(palette = "YlOrRd", direction = 1, limits = lim,
+                         name = "Richesse\nspécifique") +
+    annotation_scale(location = "bl", width_hint = 0.3, text_cex = 0.7) +
+    coord_sf(xlim = xl, ylim = yl, crs = st_crs(2154), expand = FALSE) +
+    labs(title = paste(strwrap(s, 16), collapse = "\n")) +
+    theme_void() +
+    theme(plot.title = element_text(face = "bold", size = 10),
+          panel.border = element_rect(colour = "grey70", fill = NA))
+}
+
+# ---------- 3. Assemblage ----------
+p8 <- wrap_plots(lapply(sites, carte_site), ncol = 4) +
+  plot_layout(guides = "collect") +
+  plot_annotation(caption = "Fond de carte : © OpenStreetMap contributors")
+p8
+# PDF (les points, textes et échelles restent vectoriels, le fond reste une image)
+ggsave("figures/cartes_8_sites.pdf", p8, width = 14, height = 7.5)
 
