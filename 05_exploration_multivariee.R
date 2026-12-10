@@ -84,6 +84,7 @@ couleurs <- scales::hue_pal()(nlevels(site))
 s.class(acp$li, fac = site, xax = 1, yax = 2,
         col = couleurs, cstar = 0, cellipse = 1.5, clabel = 0.9)
 
+
 # Même plan avec les codes des lagunes
 s.label(acp$li, xax = 1, yax = 2, clabel = 0.6)
 
@@ -171,3 +172,191 @@ s.label(pcj$li, sub = "Jaccard")
 s.class(pcj$li, site, col = cols, cstar = 0, cellipse = 1.5)
 
 
+#### db-RDA : composition (Jaccard) ~ variables environnementales
+vars <- as.data.frame(scale(d[rownames(pa), var_sel]))   # mêmes lagunes, variables centrées-réduites
+
+dbr <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars,
+             distance = "jaccard", binary = TRUE)
+
+dbr
+RsquareAdj(dbr)                                          # R2 ajusté
+anova(dbr, permutations = 9999)                           # modèle global
+anova(dbr, by = "term", permutations = 9999)            # effet de chaque variable
+vif.cca(dbr)                                             # colinéarité (> 10 : problème)
+
+plot(dbr, scaling = 2)
+
+
+
+
+# Coordonnées des lagunes et des flèches des variables (axes 1 et 2)
+sc_sites <- as.data.frame(scores(dbr, display = "sites", choices = 1:2, scaling = 2))
+sc_vars  <- as.data.frame(scores(dbr, display = "bp",    choices = 1:2, scaling = 2))
+names(sc_sites) <- names(sc_vars) <- c("A1", "A2")
+sc_sites$site     <- site                 # site de chaque lagune (même ordre que pa)
+sc_vars$variable  <- rownames(sc_vars)
+
+# Flèches mises à l'échelle du nuage de lagunes
+k <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_vars$A1)),
+               max(abs(sc_sites$A2)) / max(abs(sc_vars$A2)))
+sc_vars[, c("A1", "A2")] <- sc_vars[, c("A1", "A2")] * k
+
+# % de variance totale expliquée par chaque axe contraint
+pct <- round(100 * dbr$CCA$eig[1:2] / dbr$tot.chi, 1)
+
+ggplot() +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  stat_ellipse(data = sc_sites, aes(A1, A2, colour = site),
+               type = "norm", level = 0.8, linewidth = 0.5) +
+  geom_point(data = sc_sites, aes(A1, A2, colour = site), size = 3) +
+  geom_segment(data = sc_vars, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")), colour = "grey30") +
+  geom_text_repel(data = sc_vars, aes(A1, A2, label = variable),
+                  size = 3.5, colour = "grey20") +
+  scale_colour_manual(values = cols) +
+  labs(x = paste0("dbRDA1 (", pct[1], " %)"),
+       y = paste0("dbRDA2 (", pct[2], " %)"),
+       colour = "Site") +
+  coord_equal() +
+  theme_minimal()
+
+###
+
+
+### db-RDA avec l'ensemble des variables de d
+vars_all <- as.data.frame(scale(d[rownames(pa), ]))
+anyNA(vars_all)                                          # doit afficher FALSE
+ncol(vars_all)                                           # nombre de variables
+
+dbr_all <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars_all,
+                 distance = "jaccard", binary = TRUE)
+
+dbr_all
+RsquareAdj(dbr_all)                                      # R2 ajusté du modèle complet
+anova(dbr_all, permutations = 999)                       # modèle global
+anova(dbr_all, by = "margin", permutations = 999)        # effet de chaque variable
+vif.cca(dbr_all)                                         # colinéarité (> 10 : problème)
+
+
+
+dbr0 <- dbrda(cbind(pa, dummy = 1) ~ 1, data = vars_all,
+              distance = "jaccard", binary = TRUE)             # modèle vide
+
+dbr_sel <- ordiR2step(dbr0, scope = formula(dbr_all),          # variables candidates
+                      permutations = 999)
+
+dbr_sel                                                        # modèle retenu
+dbr_sel$anova                                                  # ordre d'entrée des variables
+RsquareAdj(dbr_sel)
+anova(dbr_sel, by = "margin", permutations = 999)
+
+
+
+mod <- dbr_sel          # modèle à représenter : dbr, dbr_all ou dbr_sel
+
+# Lagunes et variables (axes 1 et 2)
+sc_sites <- as.data.frame(scores(mod, display = "sites", choices = 1:2, scaling = 2))
+sc_vars  <- as.data.frame(scores(mod, display = "bp",    choices = 1:2, scaling = 2))
+names(sc_sites) <- names(sc_vars) <- c("A1", "A2")
+sc_sites$site    <- site
+sc_vars$variable <- rownames(sc_vars)
+
+# Taxa : moyenne pondérée des positions des lagunes où ils sont présents
+sc_taxa <- as.data.frame(wascores(sc_sites[, c("A1", "A2")], pa))
+names(sc_taxa) <- c("A1", "A2")
+sc_taxa$taxon <- rownames(sc_taxa)
+sc_taxa <- na.omit(sc_taxa)                  # taxa absents de toutes les lagunes
+
+# Flèches mises à l'échelle du nuage de lagunes
+k <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_vars$A1)),
+               max(abs(sc_sites$A2)) / max(abs(sc_vars$A2)))
+sc_vars[, c("A1", "A2")] <- sc_vars[, c("A1", "A2")] * k
+
+# % de variance totale expliquée par chaque axe contraint
+pct <- round(100 * mod$CCA$eig[1:2] / mod$tot.chi, 1)
+
+ggplot() +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  stat_ellipse(data = sc_sites, aes(A1, A2, colour = site),
+               type = "norm", level = 0.8, linewidth = 0.5) +
+  geom_point(data = sc_sites, aes(A1, A2, colour = site), size = 3) +
+  geom_text_repel(data = sc_taxa, aes(A1, A2, label = taxon),
+                  size = 2.5, colour = "grey55", max.overlaps = 20) +
+  geom_segment(data = sc_vars, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")), colour = "grey30") +
+  geom_text_repel(data = sc_vars, aes(A1, A2, label = variable),
+                  size = 3.5, colour = "grey20") +
+  scale_colour_manual(values = cols) +
+  labs(x = paste0("dbRDA1 (", pct[1], " %)"),
+       y = paste0("dbRDA2 (", pct[2], " %)"),
+       colour = "Site") +
+  coord_equal() +
+  theme_minimal()
+
+
+taxa_alg   <- setdiff(names(algue), "code")
+taxa_macro <- setdiff(names(macro), "code")
+rich <- data.frame(rich_alg   = rowSums(pa[, taxa_alg]),
+                   rich_macro = rowSums(pa[, taxa_macro]))
+
+ef <- envfit(mod, rich, scaling = 2, permutations = 999)
+
+
+mod <- dbr_sel          # modèle à représenter : dbr, dbr_all ou dbr_sel
+
+# Lagunes et variables du modèle (axes 1 et 2)
+sc_sites <- as.data.frame(scores(mod, display = "sites", choices = 1:2, scaling = 2))
+sc_vars  <- as.data.frame(scores(mod, display = "bp",    choices = 1:2, scaling = 2))
+names(sc_sites) <- names(sc_vars) <- c("A1", "A2")
+sc_sites$site    <- site
+sc_vars$variable <- rownames(sc_vars)
+
+# Taxa : moyenne pondérée des positions des lagunes où ils sont présents
+sc_taxa <- as.data.frame(wascores(sc_sites[, c("A1", "A2")], pa))
+names(sc_taxa) <- c("A1", "A2")
+sc_taxa$taxon <- rownames(sc_taxa)
+sc_taxa <- na.omit(sc_taxa)
+
+# Richesses projetées a posteriori (variables passives)
+sc_pas <- as.data.frame(scores(ef, display = "vectors"))   # ou ef_lc
+names(sc_pas) <- c("A1", "A2")
+sc_pas$variable <- c("Richesse algues", "Richesse macrophytes")
+
+# Flèches mises à l'échelle du nuage de lagunes
+k <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_vars$A1)),
+               max(abs(sc_sites$A2)) / max(abs(sc_vars$A2)))
+sc_vars[, c("A1", "A2")] <- sc_vars[, c("A1", "A2")] * k
+
+k2 <- 0.8 * min(max(abs(sc_sites$A1)) / max(abs(sc_pas$A1)),
+                max(abs(sc_sites$A2)) / max(abs(sc_pas$A2)))
+sc_pas[, c("A1", "A2")] <- sc_pas[, c("A1", "A2")] * k2
+
+# % de variance totale expliquée par chaque axe contraint
+pct <- round(100 * mod$CCA$eig[1:2] / mod$tot.chi, 1)
+
+ggplot() +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  stat_ellipse(data = sc_sites, aes(A1, A2, colour = site),
+               type = "norm", level = 0.6, linewidth = 0.5) +
+  geom_point(data = sc_sites, aes(A1, A2, colour = site), size = 3) +
+  geom_text_repel(data = sc_taxa, aes(A1, A2, label = taxon),
+                  size = 2.5, colour = "grey55", max.overlaps = 20) +
+  geom_segment(data = sc_vars, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")), colour = "grey30") +
+  geom_text_repel(data = sc_vars, aes(A1, A2, label = variable),
+                  size = 3.5, colour = "grey20") +
+  geom_segment(data = sc_pas, aes(x = 0, y = 0, xend = A1, yend = A2),
+               arrow = arrow(length = unit(0.2, "cm")),
+               colour = "firebrick", linetype = "dashed") +
+  geom_text_repel(data = sc_pas, aes(A1, A2, label = variable),
+                  size = 3.5, colour = "firebrick") +
+  scale_colour_manual(values = cols) +
+  labs(x = paste0("dbRDA1 (", pct[1], " %)"),
+       y = paste0("dbRDA2 (", pct[2], " %)"),
+       colour = "Site") +
+  coord_equal() +
+  theme_minimal()
+ef                                      # r2 et p-value de chaque richesse
