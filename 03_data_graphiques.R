@@ -382,6 +382,10 @@ nrow(tab_taxons)
 write.csv(tab_taxons, "data/processed/1_Final/taxons_par_site.csv",
           row.names = FALSE, fileEncoding = "UTF-8")
 
+#je veux le reprendre au format excel 
+library(writexl)
+write_xlsx(tab_taxons, "output/figure/tableau_taxons.xlsx")
+
 ####Commentaire : 
 #' on a des espèces retrouvées dans la plupart des sites (>= 5/8) : 
 #' - Cladophora.vagabunda
@@ -411,6 +415,7 @@ write.csv(tab_taxons, "data/processed/1_Final/taxons_par_site.csv",
 #' Utilisation de ce tableau pour résumer l'info de composition en présence/absence
 #'##################################################################"
 tab_taxons=read.csv("data/processed/1_Final/taxons_par_site.csv", fileEncoding = "UTF-8")
+
 
 ## 1. Nombre de taxons et à quel point ils sont répandus
 table(tab_taxons$groupe)                    # nb de taxons par groupe = 19 algues et 8 macrophytes
@@ -472,3 +477,33 @@ table(exclu$groupe, exclu$sites)
 table(env$site)  # cb de lag échantillonnées dans chaq site --> va de 5 à 9
 #' --> écrire "observé slmt dans ce sitee"
 #'     = signifie pas que le taxon ou l'sp n'est pas réellement présent dans les autres lagunes/sites
+#'     
+#'     
+#'##################################################################"
+#' Utilisation de tab_taxon pour le représenter sous forme de diagramme horizontal 
+#' avec chaq sp sur axe Y et nbr de sites dans lesquels observée en X
+#' pour montrer visuellement à quel point répandue dans la zone étudiée 
+#'##################################################################"  
+#'
+library(ggplot2)
+library(dplyr)
+library(stringr)
+
+df <- tab_taxons %>%
+  arrange(desc(groupe), n_sites) %>%
+  mutate(taxon = factor(taxon, levels = unique(taxon)))
+#en écrivant DANS les barres pour que ça dégueule pas de tous les côtés 
+p <- ggplot(df, aes(x = n_sites, y = taxon, fill = groupe)) +
+  geom_col() +
+  geom_text(aes(label = sites), hjust = 1, nudge_x = -0.08, size = 3) +
+  scale_fill_manual(values = c("Algue" = "lightblue", "Macrophyte" = "lightgreen")) +
+  scale_x_continuous(breaks = 0:6, expand = c(0, 0)) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+ggsave("output/figure/histogramme_taxons.png", p,
+       width = 14, height = 8, dpi = 300)
+###C'est gagné ça fonctionne !
+
+
+
