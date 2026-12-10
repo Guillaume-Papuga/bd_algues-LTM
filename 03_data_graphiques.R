@@ -414,7 +414,7 @@ tab_taxons=read.csv("data/processed/1_Final/taxons_par_site.csv", fileEncoding =
 
 ## 1. Nombre de taxons et à quel point ils sont répandus
 table(tab_taxons$groupe)                    # nb de taxons par groupe = 19 algues et 8 macrophytes
-table(tab_taxons$n_sites, tab$groupe)       # nb de taxons vus dans 1, 2, … sites
+table(tab_taxons$n_sites, tab_taxons$groupe)       # nb de taxons vus dans 1, ou X sites
 ###COMMENTAIRE IMPORTANT ECOLOGIE DES COMM : 
 #' La richesse en algues est > 2.4 X supérieure à celle des macrophytes (19 contre 8 taxons), 
 #' mais les deux groupes ont globalement la même structure d'occurrence : 
@@ -469,6 +469,6 @@ table(exclu$groupe, exclu$sites)
 #'
 #' Ici on a des exclusivités = 
 #' -->  dépendant effort d'échantillonnage 
-table(env$site)
+table(env$site)  # cb de lag échantillonnées dans chaq site --> va de 5 à 9
 #' --> écrire "observé slmt dans ce sitee"
 #'     = signifie pas que le taxon ou l'sp n'est pas réellement présent dans les autres lagunes/sites
