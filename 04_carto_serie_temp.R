@@ -21,6 +21,9 @@ coord <- read.csv(file.path(dossier, "hydro_final.csv"))[, 1:5]
 algue <- read.csv(file.path(dossier, "algues_final.csv"))[, -21]
 macro <- read.csv(file.path(dossier, "macrophytes_pa_final.csv"))[, -2]
 
+algue$Diatoma.ou.algue.beue <- NULL
+algue$Algue.épiphyte.de.caillou <- NULL
+
 # Codes présents chez les algues mais pas chez les macrophytes (exclus ensuite)
 setdiff(algue$code, macro$code)
 
