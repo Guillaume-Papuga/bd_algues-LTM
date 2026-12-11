@@ -534,10 +534,10 @@ d <- data.frame(taxon  = trimws(gsub("\\.", " ", rep(tab_taxons$taxon, lengths(l
 #  => une ligne par couple taxon-site, avec les noms de taxons nettoyés comme au-dessus
 
 # 3. Ajouter la richesse à côté du nom de site
-n_sp   <- table(d$site)
-#  compte le nb de lignes par site = nb de taxons dans le site
-d$site <- paste0(d$site, " (RS ", n_sp[d$site], ")")
-#  colle le nom et le chiffre : "Canet St Nazaire" -> "Canet St Nazaire (RS 11)"
+n_sp     <- table(d$site)       # nb de taxons par site
+n_lagune <- table(env$site)     # nb de lagunes par site (une ligne de env = une lagune)
+d$site   <- paste0(d$site, " (RS ", n_sp[d$site], " ; Lag ", n_lagune[d$site], ")")
+#  ex. "Canet St Nazaire (RS 11 ; Lag 6)"
 
 # 4. Ajouter le nb de lagunes à côté du nom de taxon
 d$taxon <- paste0(d$taxon, " (", n_lag[d$taxon], ")")
