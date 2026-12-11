@@ -114,35 +114,83 @@ plot(mod_all, plot.layout = c(2,2))
 ############################################################
 # 8. Sélection des variables par le GDM (élimination descendante par permutations)
 ############################################################
-sel_gdm <- gdm.varImp(sp_all, geo = TRUE, 
-                      predSelect = TRUE,
-                      nPerm = 50, 
-                      pValue = 0.05, 
-                      parallel = TRUE, 
-                      cores = 4)
+set.seed(123)
+sel_gdm <- gdm.varImp(sp_all, geo = TRUE,
+                      predSelect = FALSE,
+                      nPerm = 999,
+                      pValue = 0.05,
+                      parallel = TRUE,
+                      cores = 20)
+
+saveRDS(sel_gdm, "output/sel_gdm_999.rds")
+
+# ---- 8.2 Rechargement (à utiliser les fois suivantes) ----
+sel_gdm <- readRDS("output/sel_gdm_999.rds")
 names(sel_gdm)
 sel_gdm
 
-# 1. Sélection plus stable (200 permutations, graine fixe)
+
+
+# ---- 8.1 Calcul (à lancer une seule fois) ----
 set.seed(123)
-sel_gdm2 <- gdm.varImp(sp_all, geo = TRUE, 
-                       predSelect = TRUE, 
-                       nPerm = 999,
-                       pValue = 0.05, 
-                       parallel = TRUE, 
-                       cores = 4)
-sel_gdm2[[1]]
+var_sel_gdm  <- gdm.varImp(sp_all, geo = TRUE,
+                      predSelect = TRUE,
+                      nPerm = 500,
+                      pValue = 0.05,
+                      parallel = TRUE,
+                      cores = 20)
+
+saveRDS(var_sel_gdm , "output/var_sel_gdm.rds")
+
+
+# ---- 8.2 Rechargement (fois suivantes) ----
+var_sel_gdm <- readRDS("output/var_sel_gdm.rds")
+var_sel_gdm 
+
+
+ass <- var_sel_gdm[[1]]
+imp <- var_sel_gdm[[2]]
+
+n_pred <- colSums(!is.na(imp))                       # prédicteurs restants (géographie comprise)
+dev    <- as.numeric(ass["Percent deviance explained", ])
+
+courbe <- data.frame(etape = colnames(ass), n_pred = n_pred, dev = dev)
+courbe
+
+plot(courbe$n_pred, courbe$dev, type = "b",
+     xlab = "Nombre de prédicteurs (géographie comprise)",
+     ylab = "Déviance expliquée (%)")
+
+
 
 # 2. Sélection sur l'environnement seul, sans la géographie
 set.seed(123)
-sel_env <- gdm.varImp(sp_all, 
+var_sel_gdm_sans_geo <- gdm.varImp(sp_all, 
                       geo = FALSE, 
                       predSelect = TRUE, 
-                      nPerm = 999,
+                      nPerm = 500,
                       pValue = 0.05,
                       parallel = TRUE, 
-                      cores = 4)
-sel_env[[2]]
+                      cores = 20)
+saveRDS(var_sel_gdm_sans_geo , "output/var_sel_gdm_sans_geo.rds")
+
+var_sel_gdm <- readRDS("output/var_sel_gdm_sans_geo.rds")
+var_sel_gdm_sans_geo 
+
+
+ass <- var_sel_gdm_sans_geo[[1]]
+imp <- var_sel_gdm_sans_geo[[2]]
+
+n_pred <- colSums(!is.na(imp))                       # prédicteurs restants (environnement seul)
+dev    <- as.numeric(ass["Percent deviance explained", ])
+
+courbe_env <- data.frame(etape = colnames(ass), n_pred = n_pred, dev = dev)
+courbe_env
+
+plot(courbe_env$n_pred, courbe_env$dev, type = "b",
+     xlab = "Nombre de prédicteurs environnementaux",
+     ylab = "Déviance expliquée (%)")
+
 
 # 3. Partition de la déviance : environnement, géographie, part commune
 vars_env <- colnames(envall)
