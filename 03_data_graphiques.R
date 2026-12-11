@@ -506,15 +506,47 @@ ggsave("output/figure/histogramme_taxons.png", p,
        width = 14, height = 8, dpi = 300)
 ###C'est gagné ça fonctionne !
 
-####Essai avec une autre version sous forme de tableau --> avec claude
+
+
+####Essai avec une autre version sous forme de tableau pour que ce soit plus clair --> avec claude
 library(ggplot2)
 
+# 1. Compter dans combien de lagunes chaque taxon est présent
+n_lag <- c(colSums(esp_alg > 0), colSums(esp_macro > 0))
+#  esp_alg > 0      -> transforme le tableau en VRAI/FAUX (présent ou non)
+#  colSums(...)     -> compte les VRAI par colonne = nb de lagunes par taxon
+#  c(..., ...)      -> met algues et macrophytes bout à bout dans un seul vecteur
+
+names(n_lag) <- trimws(gsub("\\.", " ", names(n_lag)))
+#  gsub("\\.", " ", ...) -> remplace les points par des espaces ("Ulva.rigida" -> "Ulva rigida")
+#  trimws(...)           -> enlève l'espace en trop à la fin ("Riella sp " -> "Riella sp")
+
+# 2. Construire le tableau pour le graphique : une ligne = un taxon présent dans un site
 lst <- strsplit(tab_taxons$sites, ", ")
-d <- data.frame(taxon  = rep(tab_taxons$taxon,  lengths(lst)),
+#  découpe "Canet St Nazaire, Sigean" en deux noms séparés
+
+d <- data.frame(taxon  = trimws(gsub("\\.", " ", rep(tab_taxons$taxon, lengths(lst)))),
                 groupe = rep(tab_taxons$groupe, lengths(lst)),
                 site   = unlist(lst))
-d$taxon <- trimws(gsub("\\.", " ", d$taxon))      # "Ulva.rigida" -> "Ulva rigida"
-d$taxon <- reorder(d$taxon, d$taxon, length)      # les plus répandus en haut
+#  lengths(lst)  -> nb de sites de chaque taxon
+#  rep(...)      -> répète le nom du taxon (et son groupe) autant de fois qu'il a de sites
+#  unlist(lst)   -> met tous les noms de sites à la suite
+#  => une ligne par couple taxon-site, avec les noms de taxons nettoyés comme au-dessus
+
+# 3. Ajouter la richesse à côté du nom de site
+n_sp   <- table(d$site)
+#  compte le nb de lignes par site = nb de taxons dans le site
+d$site <- paste0(d$site, " (RS ", n_sp[d$site], ")")
+#  colle le nom et le chiffre : "Canet St Nazaire" -> "Canet St Nazaire (RS 11)"
+
+# 4. Ajouter le nb de lagunes à côté du nom de taxon
+d$taxon <- paste0(d$taxon, " (", n_lag[d$taxon], ")")
+#  va chercher dans n_lag le chiffre du taxon et le colle : "Ulva rigida" -> "Ulva rigida (2)"
+
+# 5. Ranger les taxons
+d$taxon <- reorder(d$taxon, d$taxon, length)
+#  trie les taxons selon leur nb de sites : les plus répandus en haut du graphique
+
 
 ggplot(d, aes(site, taxon, fill = groupe)) +
   geom_tile(colour = "white", linewidth = 0.8) +
