@@ -302,3 +302,99 @@ networklevel(cooc, index = c("connectance", "weighted NODF", "H2"))
 mod_bip <- computeModules(cooc)
 plotModuleWeb(mod_bip)
 mod_bip@likelihood                                       # modularité Q
+
+
+
+
+
+#test de mantel
+
+############################################################
+# MANTEL : algues, macrophytes, environnement, géographie
+############################################################
+library(ade4)
+library(vegan)
+
+# Matrices de distances (même ordre de lagunes partout : rownames(pa))
+taxa_alg   <- setdiff(names(algue), "code")
+taxa_macro <- setdiff(names(macro), "code")
+
+dA <- vegdist(cbind(pa[, taxa_alg],   dummy = 1), method = "jaccard", binary = TRUE)  # algues
+dM <- vegdist(cbind(pa[, taxa_macro], dummy = 1), method = "jaccard", binary = TRUE)  # macrophytes
+
+var_ret <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.", "silicates", "phosphates")
+dE <- dist(vars_all[, var_ret])          # variables environnementales standardisées, distances euclidiennes
+
+
+##  1 : relation entre la composition en algues et celle des macrophytes
+
+r1 <- mantel.randtest(dA, dM, nrepet = 9999) 
+r1
+
+plot(r1, main = "Mantel's test : algues vs macrophytes")
+mantel(dA, dM, method = "spearman", permutations = 9999)   # même test avec Spearman (vegan)http://127.0.0.1:25079/graphics/b5d71ab5-7585-4c4b-b7e3-85d3aab5801d.png
+plot(dA, dM, xlab = "Jaccard algues", ylab = "Jaccard macrophytes")
+
+
+##Calculons la distance geographique des sites
+
+hydro <- read.csv(file.path(dossier, "hydro_final.csv"))
+coord <- hydro[!duplicated(hydro$code), 1:5]          
+coord <- coord[match(rownames(pa), coord$code), ]
+anyNA(coord$Lon)                                       # doit afficher FALSE
+all(coord$code == rownames(pa))                        # doit afficher TRUE
+
+# Degrés -> km (1 degré de latitude = 111,195 km ; la longitude est raccourcie par cos(latitude))
+k  <- 111.195
+xy <- data.frame(x = coord$Lon * k * cos(mean(coord$Lat) * pi / 180),
+                 y = coord$Lat * k)
+
+dG <- dist(xy)                                         # distances entre lagunes, en km
+summary(as.vector(dG))
+
+xy$site <- coord$site
+cen <- aggregate(cbind(x, y) ~ site, data = xy, FUN = mean)
+
+dsite <- as.matrix(dist(cen[, c("x", "y")]))
+dimnames(dsite) <- list(cen$site, cen$site)
+round(dsite, 1)
+
+
+## Mantel au niveau des sites : composition (algues + macrophytes) vs distance géographique
+
+# Composition par site : un taxon est présent dans un site s'il est présent dans au moins une lagune
+sp <- rowsum(as.matrix(pa), group = site)          # nombre de lagunes occupées, par site et par taxon
+sp[sp > 0] <- 1                                    # présence / absence
+dim(sp)                                            # 8 sites x nombre de taxons
+
+dJs <- vegdist(sp, method = "jaccard", binary = TRUE)    # Jaccard entre sites
+round(as.matrix(dJs), 2)
+
+# Distances géographiques entre sites (km), dans le même ordre que sp
+dGs <- as.dist(dsite[rownames(sp), rownames(sp)])
+
+# Test de Mantel
+r_site <- mantel.randtest(dJs, dGs, nrepet = 999) 
+r_site
+plot(r_site, main = "Mantel's test : composition vs distance (sites)")
+
+mantel(dJs, dGs, method = "spearman", permutations = 999)
+plot(dGs, dJs, xlab = "Distance géographique (km)", ylab = "Jaccard entre sites", pch = 19)
+abline(lm(as.vector(dJs) ~ as.vector(dGs)), col = "red", lwd = 2)
+
+
+envs <- vars_all[, var_ret]                        # 5 variables retenues, standardisées
+
+spat <- as.data.frame(scale(xy[, c("x", "y")]))    # coordonnées en km (code base R), standardisées
+rownames(spat) <- rownames(pa)
+
+
+#Varpart
+bju <- vegdist(cbind(pa, dummy = 1), method = "jaccard", binary = TRUE)
+
+vp <- varpart(bju, vars2, spat)
+vp
+plot(vp, digits = 2, Xnames = c("Variable environnemental", "Distance geographique"), bg = c("forestgreen", "steelblue"))
+
+
+
