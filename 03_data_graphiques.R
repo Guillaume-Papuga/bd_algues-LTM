@@ -489,6 +489,7 @@ library(ggplot2)
 library(dplyr)
 library(stringr)
 
+#avec claude
 df <- tab_taxons %>%
   arrange(desc(groupe), n_sites) %>%
   mutate(taxon = factor(taxon, levels = unique(taxon)))
@@ -500,10 +501,30 @@ p <- ggplot(df, aes(x = n_sites, y = taxon, fill = groupe)) +
   scale_x_continuous(breaks = 0:6, expand = c(0, 0)) +
   theme_minimal() +
   theme(legend.position = "bottom")
-
+p
 ggsave("output/figure/histogramme_taxons.png", p,
        width = 14, height = 8, dpi = 300)
 ###C'est gagné ça fonctionne !
 
+####Essai avec une autre version sous forme de tableau --> avec claude
+library(ggplot2)
 
+lst <- strsplit(tab_taxons$sites, ", ")
+d <- data.frame(taxon  = rep(tab_taxons$taxon,  lengths(lst)),
+                groupe = rep(tab_taxons$groupe, lengths(lst)),
+                site   = unlist(lst))
+d$taxon <- trimws(gsub("\\.", " ", d$taxon))      # "Ulva.rigida" -> "Ulva rigida"
+d$taxon <- reorder(d$taxon, d$taxon, length)      # les plus répandus en haut
 
+ggplot(d, aes(site, taxon, fill = groupe)) +
+  geom_tile(colour = "white", linewidth = 0.8) +
+  facet_grid(groupe ~ ., scales = "free_y", space = "free_y") +
+  scale_fill_manual(values = c(Algue = "#56B4E9", Macrophyte = "#009E73"), guide = "none") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x  = element_text(angle = 45, hjust = 1),
+        axis.text.y  = element_text(face = "italic"),
+        panel.grid   = element_blank(),
+        strip.text.y = element_text(angle = 0, face = "bold"))
+
+ggsave("output/figure/taxons_par_site_tableau.png", width = 8, height = 8, dpi = 300)
