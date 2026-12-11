@@ -55,6 +55,7 @@ var_sel <- c("salinite.g.L.", "chlorophylleA", "silicates", "nitrates", "phospha
 ############################################################
 # 3. Taxa (présence/absence) et site de chaque lagune
 ############################################################
+
 pa <- inner_join(algue, macro, by = "code")     # lagunes présentes dans les deux tableaux
 rownames(pa) <- pa$code
 pa$code <- NULL
@@ -385,16 +386,24 @@ abline(lm(as.vector(dJs) ~ as.vector(dGs)), col = "red", lwd = 2)
 
 envs <- vars_all[, var_ret]                        # 5 variables retenues, standardisées
 
-spat <- as.data.frame(scale(xy[, c("x", "y")]))    # coordonnées en km (code base R), standardisées
+spat <- xy[, c("x", "y")]    # coordonnées x, y en km, brutes
 rownames(spat) <- rownames(pa)
 
 
 #Varpart
-bju <- vegdist(cbind(pa, dummy = 1), method = "jaccard", binary = TRUE)
+bju <- vegdist(cbind(pa, dummy = 1), 
+               method = "jaccard", 
+               binary = TRUE)
 
-vp <- varpart(bju, vars2, spat)
+vp <- varpart(bju, 
+              vars2, 
+              spat)
 vp
-plot(vp, digits = 2, Xnames = c("Variable environnemental", "Distance geographique"), bg = c("forestgreen", "steelblue"))
+plot(vp, 
+     digits = 2, 
+     Xnames = c("Variable environnemental",
+                "Distance geographique"), 
+     bg = c("forestgreen", "steelblue"))
 
 
 

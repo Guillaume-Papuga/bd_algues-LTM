@@ -107,7 +107,7 @@ table(table(sp_all$s1.xCoord))# 1 lagune en s1 avec 50 lignes, 1 avec 49, 1 avec
 ############################################################
 mod_all <- gdm(sp_all, geo = TRUE)
 summary(mod_all)
-plot(mod_all, plot.layout = c(3,3))
+plot(mod_all, plot.layout = c(2,2))
 
 
 
