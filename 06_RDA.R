@@ -389,18 +389,7 @@ spat <- xy[, c("x", "y")]    # coordonnées x, y en km, brutes
 rownames(spat) <- rownames(pa)
 
 
-#Varpart
-bju <- vegdist(cbind(pa, dummy = 1), 
-               method = "jaccard", 
-               binary = TRUE)
+boxplot(as.vector(bju) ~ cut(as.vector(dG), c(0, 6, 30, 60, 100, 180)),
+        xlab = "Distance entre lagunes (km)", ylab = "Jaccard entre lagunes")
 
-vp <- varpart(bju, 
-              vars2, 
-              spat)
-vp
-plot(vp, 
-     digits = 2, 
-     Xnames = c("Variable environnemental",
-                "Distance geographique"), 
-     bg = c("forestgreen", "steelblue"))
 
