@@ -392,4 +392,3 @@ rownames(spat) <- rownames(pa)
 boxplot(as.vector(bju) ~ cut(as.vector(dG), c(0, 6, 30, 60, 100, 180)),
         xlab = "Distance entre lagunes (km)", ylab = "Jaccard entre lagunes")
 
-

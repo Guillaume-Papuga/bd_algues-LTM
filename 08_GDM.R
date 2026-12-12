@@ -219,10 +219,17 @@ plot(courbe_env$n_pred, courbe_env$dev, type = "b",
      ylab = "Déviance expliquée (%)")
 
 
+
+
 ############################################################
 # 10. Tables de paires pour chaque jeu de variables
 ############################################################
-# 10.1 Variables de la db-RDA
+# 10.1 Géographie seule
+pred_geo <- data.frame(site_id = ids, x = xy$x, y = xy$y)
+sp_geo <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
+                         XColumn = "x", YColumn = "y", predData = pred_geo)
+
+# 10.2 Variables de la db-RDA
 var_rda <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.",
              "silicates", "phosphates")
 
@@ -230,7 +237,7 @@ pred_rda <- data.frame(site_id = ids, x = xy$x, y = xy$y, envall[, var_rda])
 sp_rda <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
                          XColumn = "x", YColumn = "y", predData = pred_rda)
 
-# 10.2 Variables retenues par la sélection avec géographie
+# 10.3 Variables retenues par la sélection avec géographie
 var_gdm <- rownames(imp_geo)[!is.na(imp_geo[, ncol(imp_geo)])]
 var_gdm <- setdiff(var_gdm, "Geographic")
 var_gdm
@@ -239,7 +246,7 @@ pred_sel <- data.frame(site_id = ids, x = xy$x, y = xy$y, envall[, var_gdm])
 sp_sel <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
                          XColumn = "x", YColumn = "y", predData = pred_sel)
 
-# 10.3 Variables retenues par la sélection sans géographie
+# 10.4 Variables retenues par la sélection sans géographie
 var_env <- rownames(imp_env)[!is.na(imp_env[, ncol(imp_env)])]
 var_env
 
@@ -249,18 +256,22 @@ sp_env <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
 
 
 ############################################################
-# 11. GDM réduits
+# 11. GDM ajustés sur toutes les lagunes
 ############################################################
-# 11.1 Géographie + variables retenues
+# 11.1 Géographie seule
+mod_geo <- gdm(sp_geo, geo = TRUE)
+summary(mod_geo)
+
+# 11.2 Géographie + variables retenues
 mod_sel <- gdm(sp_sel, geo = TRUE)
 summary(mod_sel)
 plot(mod_sel, plot.layout = c(3, 3))
 
-# 11.2 Environnement seul
+# 11.3 Environnement seul (sélection sans géographie)
 mod_env <- gdm(sp_env, geo = FALSE)
 summary(mod_env)
 plot(mod_env, plot.layout = c(3, 3))
-
+dev.off()
 
 ############################################################
 # 12. Partition de la déviance : environnement, géographie, part commune
@@ -274,68 +285,22 @@ part_rda <- gdm.partition.deviance(sp_rda, varSets = list(environnement = var_rd
 part_sel <- gdm.partition.deviance(sp_sel, varSets = list(environnement = var_gdm),
                                    partSpace = TRUE)
 
-part_all     # toutes les variables
-part_rda     # 5 variables de la db-RDA
-part_sel     # variables retenues par la sélection
-
-
-############################################################
-# 13. Validation croisée : comparaison des trois jeux de variables
-############################################################
-set.seed(123)
-cv_all <- gdm.crossvalidation(sp_all, 
-                              train.proportion = 0.8,
-                              n.crossvalid.tests = 20, 
-                              geo = TRUE)
-cv_sel <- gdm.crossvalidation(sp_sel, 
-                              train.proportion = 0.8,
-                              n.crossvalid.tests = 20, 
-                              geo = TRUE)
-cv_rda <- gdm.crossvalidation(sp_rda, 
-                              train.proportion = 0.8,
-                              n.crossvalid.tests = 20, 
-                              geo = TRUE)
-
-cv_all$Test.Deviance.Explained
-cv_sel$Test.Deviance.Explained
-cv_rda$Test.Deviance.Explained
-
-#Modèle geographie only
-pred_geo <- data.frame(site_id = ids, x = xy$x, y = xy$y)
-sp_geo <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
-                         XColumn = "x", YColumn = "y", predData = pred_geo)
-
-set.seed(123)
-cv_geo <- gdm.crossvalidation(sp_geo, train.proportion = 0.8,
-                              n.crossvalid.tests = 20, geo = TRUE)
-cv_geo$Test.Deviance.Explained
-
-
-#test avec une autre graine
-set.seed(2)
-cv_geo2 <- gdm.crossvalidation(sp_geo, train.proportion = 0.8, n.crossvalid.tests = 20, geo = TRUE)
-cv_sel2 <- gdm.crossvalidation(sp_sel, train.proportion = 0.8, n.crossvalid.tests = 20, geo = TRUE)
-cv_geo2$Test.Deviance.Explained
-cv_sel2$Test.Deviance.Explained
-
-############################################################
-# 14. Figure : partition de la déviance pour les trois jeux de variables
-############################################################
-
 # lignes du tableau : 1 geo, 2 environnement, 3 geo & environnement,
 # 4 environnement alone, 5 geo alone, 6 UNEXPLAINED
 env_pur <- c(part_all$DEVIANCE[4], part_rda$DEVIANCE[4], part_sel$DEVIANCE[4])
 geo_pur <- c(part_all$DEVIANCE[5], part_rda$DEVIANCE[5], part_sel$DEVIANCE[5])
-commun  <- c(part_all$DEVIANCE[1] + part_all$DEVIANCE[2] - part_all$DEVIANCE[3],
-             part_rda$DEVIANCE[1] + part_rda$DEVIANCE[2] - part_rda$DEVIANCE[3],
-             part_sel$DEVIANCE[1] + part_sel$DEVIANCE[2] - part_sel$DEVIANCE[3])
+part_commune <- c(part_all$DEVIANCE[1] + part_all$DEVIANCE[2] - part_all$DEVIANCE[3],
+                  part_rda$DEVIANCE[1] + part_rda$DEVIANCE[2] - part_rda$DEVIANCE[3],
+                  part_sel$DEVIANCE[1] + part_sel$DEVIANCE[2] - part_sel$DEVIANCE[3])
 inexpl  <- c(part_all$DEVIANCE[6], part_rda$DEVIANCE[6], part_sel$DEVIANCE[6])
 
 mat <- rbind("Environnement pur" = env_pur,
-             "Part commune"      = commun,
+             "Part commune"      = part_commune,
              "Géographie pure"   = geo_pur,
              "Inexpliqué"        = inexpl)
-colnames(mat) <- c("15 variables", "5 variables (RDA)", "4 variables (GDM)")
+colnames(mat) <- c(paste(length(vars_env), "variables"),
+                   paste(length(var_rda), "variables (RDA)"),
+                   paste(length(var_gdm), "variables (GDM)"))
 round(mat, 1)
 
 barplot(mat,
@@ -346,8 +311,32 @@ barplot(mat,
         args.legend = list(x = "right", bty = "n"))
 
 
+############################################################
+# 13. Validation croisée : quatre jeux de variables, deux graines
+############################################################
+# Chaque modèle reçoit la même graine, donc les mêmes lagunes de test.
+# Le résultat change avec la graine : les écarts entre modèles sont du bruit
+# tant qu'ils restent de l'ordre de celui entre deux graines.
+tables_cv <- list(tout = sp_all, rda = sp_rda, selection = sp_sel, geographie = sp_geo)
+
+cv_res <- data.frame(modele = names(tables_cv), graine_123 = NA, graine_2 = NA)
+
+for (i in seq_along(tables_cv)) {
+  set.seed(123)
+  cv_res$graine_123[i] <- gdm.crossvalidation(tables_cv[[i]], train.proportion = 0.8,
+                                              n.crossvalid.tests = 20,
+                                              geo = TRUE)$Test.Deviance.Explained
+  set.seed(2)
+  cv_res$graine_2[i]   <- gdm.crossvalidation(tables_cv[[i]], train.proportion = 0.8,
+                                              n.crossvalid.tests = 20,
+                                              geo = TRUE)$Test.Deviance.Explained
+}
+cv_res
 
 
+############################################################
+# 14. Courbes des variables retenues (modèle avec géographie)
+############################################################
 spl <- isplineExtract(mod_sel)
 spl_df <- data.frame(variable = rep(colnames(spl$x), each = nrow(spl$x)),
                      x = as.vector(spl$x),
@@ -358,3 +347,4 @@ ggplot(spl_df, aes(x, y)) +
   facet_wrap(~ variable, scales = "free_x") +
   labs(x = NULL, y = "Contribution à la distance écologique") +
   theme_classic(base_size = 12)
+
