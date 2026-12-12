@@ -391,3 +391,112 @@ p8
 # PDF (les points, textes et échelles restent vectoriels, le fond reste une image)
 ggsave("figures/cartes_8_sites.pdf", p8, width = 14, height = 7.5)
 
+
+
+
+
+# 5. Salinité et richesse spécifique -------------------------------------------
+# install.packages("lme4")
+library(lme4)
+
+# 5.1 Données : une ligne par lagune (richesse, site, salinité) ----------------
+env <- read.csv(file.path(dossier, "env.csv"))
+
+sal_rich <- data.frame(code     = commun$code,
+                       richesse = rowSums(commun[, taxa]))
+sal_rich$site     <- factor(coord$site[match(sal_rich$code, coord$code)])
+sal_rich$salinite <- env$salinite.g.L.[match(sal_rich$code, env$code)]
+
+# salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
+sal_rich$imputee <- is.na(sal_rich$salinite)
+sal_rich$salinite[sal_rich$imputee] <- 50
+
+anyNA(sal_rich$site)                                  # doit afficher FALSE
+table(sal_rich$richesse)                              # lagunes par richesse (0 = lagune vide)
+sal_rich$salinite[sal_rich$richesse == 0]             # salinité des lagunes vides
+sal_rich$code[sal_rich$imputee]                       # lagune dont la salinité a été imposée
+
+# lagunes non vides (même jeu que l'analyse de l'emboîtement)
+sal_non_vide <- droplevels(sal_rich[sal_rich$richesse > 0, ])
+nrow(sal_non_vide)
+
+# sites ordonnés par salinité médiane (pour la figure)
+sal_rich$site_o <- reorder(sal_rich$site, sal_rich$salinite, FUN = median)
+
+
+# 5.2 Boxplot de la salinité par site -------------------------------------------
+p_sal_box <- ggplot(sal_rich, aes(x = site_o, y = salinite, fill = site_o)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.9, colour = "grey40") +
+  geom_jitter(width = 0.1, height = 0, shape = 21, size = 2,
+              fill = "grey20", colour = "white", stroke = 0.4) +
+  geom_point(data = subset(sal_rich, imputee), shape = 4, size = 3.5,
+             stroke = 1, colour = "firebrick") +
+  scale_fill_brewer(palette = "Set3") +
+  scale_x_discrete(labels = scales::label_wrap(12)) +
+  labs(x = NULL, y = "Salinité (g/L)",
+       caption = "Points : lagunes. Croix rouge : salinité imposée à 70 g/L (valeur hors limite).") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position    = "none",
+        panel.grid.major.x = element_blank(),
+        panel.grid.minor   = element_blank(),
+        plot.caption       = element_text(color = "grey40", size = 9, hjust = 0))
+p_sal_box
+
+# part de la variance de la salinité située entre les sites
+res_aov <- summary(aov(salinite ~ site, data = sal_rich))
+ss <- res_aov[[1]]$"Sum Sq"
+ss[1] / sum(ss)
+
+
+# 5.3 Richesse en fonction de la salinité (lagunes non vides) -------------------
+# Poisson, site en effet fixe : effet de la salinité à l'intérieur des sites
+m_pois <- glm(richesse ~ site + salinite, family = poisson, data = sal_non_vide)
+summary(m_pois)
+exp(coef(m_pois)["salinite"])                         # facteur multiplicatif par g/L
+
+# surdispersion : proche de 1 = Poisson adapté, > 1,5 = passer en quasipoisson
+sum(residuals(m_pois, type = "pearson")^2) / df.residual(m_pois)
+
+# Poisson, site en effet aléatoire (contrôle)
+m_mixte <- glmer(richesse ~ salinite + (1 | site), family = poisson, data = sal_non_vide)
+summary(m_mixte)
+m0 <- glmer(richesse ~ 1 + (1 | site), family = poisson, data = sal_non_vide)
+anova(m0, m_mixte)                                    # test du rapport de vraisemblance
+
+
+# 5.4 Contrôles de robustesse ----------------------------------------------------
+# a) Toutes les lagunes, vides comprises (richesse = 0)
+m_tout <- glm(richesse ~ site + salinite, family = poisson, data = sal_rich)
+summary(m_tout)
+exp(coef(m_tout)["salinite"])
+
+# b) Sans la lagune dont la salinité a été imposée
+m_tout2 <- glm(richesse ~ site + salinite, family = poisson,
+               data = subset(sal_rich, !imputee))
+summary(m_tout2)
+
+# c) En retirant chaque site à tour de rôle (lagunes non vides)
+res_sites <- data.frame(site_retire = levels(sal_non_vide$site), coef = NA, p = NA)
+
+for (i in seq_len(nrow(res_sites))) {
+  d_i <- droplevels(subset(sal_non_vide, site != res_sites$site_retire[i]))
+  m_i <- glm(richesse ~ site + salinite, family = poisson, data = d_i)
+  res_sites[i, c("coef", "p")] <- summary(m_i)$coefficients["salinite", c(1, 4)]
+}
+res_sites
+
+
+# 5.5 Figure : richesse en fonction de la salinité, une courbe par site ---------
+sal_non_vide$pred <- predict(m_pois, type = "response")
+
+p_sal_rich <- ggplot(sal_non_vide, aes(salinite, richesse, colour = site)) +
+  geom_point(position = position_jitter(width = 0, height = 0.15, seed = 1),
+             size = 2.5, alpha = 0.9) +
+  geom_line(aes(y = pred), linewidth = 0.9) +
+  scale_colour_brewer(palette = "Dark2") +
+  labs(x = "Salinité (g/L)", y = "Richesse spécifique (nombre de taxons)",
+       colour = "Site",
+       caption = "Courbes : GLM de Poisson (site en effet fixe), même pente pour tous les sites.") +
+  theme_classic(base_size = 12) +
+  theme(plot.caption = element_text(color = "grey40", size = 9, hjust = 0))
+p_sal_rich

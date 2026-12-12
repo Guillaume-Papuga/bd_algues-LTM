@@ -407,3 +407,60 @@ plot(vp,
 
 
 
+############################################################
+# Renouvellement (turnover) et emboîtement (nestedness) de Jaccard
+############################################################
+#install.packages("betapart")
+library(betapart)
+
+# 1. Lagunes sans aucun taxon : la décomposition n'est pas définie, on les écarte
+sum(rowSums(pa) == 0)                    # nombre de lagunes vides
+ok <- rowSums(pa) > 0
+
+pa_ne   <- pa[ok, ]
+site_ne <- droplevels(site[ok])
+vars_ne <- vars2[ok, ]
+table(site_ne)                           # lagunes restantes par site
+
+# 2. Décomposition de la dissimilarité de Jaccard en trois matrices de distances
+bp <- beta.pair(pa_ne, index.family = "jaccard")
+names(bp)     # beta.jtu = renouvellement, beta.jne = emboîtement, beta.jac = total
+
+# 3. Part moyenne de chaque composante
+mean(bp$beta.jac)
+mean(bp$beta.jtu)
+mean(bp$beta.jne)
+mean(bp$beta.jtu) / mean(bp$beta.jac)    # part du renouvellement dans le total
+
+# 4. Entre lagunes du même site, contre lagunes de sites différents
+meme_site <- as.dist(outer(as.character(site_ne), as.character(site_ne), "==") * 1)
+tapply(as.vector(bp$beta.jtu), as.vector(meme_site), mean)   # 0 = sites différents, 1 = même site
+tapply(as.vector(bp$beta.jne), as.vector(meme_site), mean)
+
+# 5. Partition de variance, environnement contre site, pour chaque composante
+vp_tot <- varpart(bp$beta.jac, vars_ne, site_ne)
+vp_jtu <- varpart(bp$beta.jtu, vars_ne, site_ne)
+vp_jne <- varpart(bp$beta.jne, vars_ne, site_ne)
+vp_tot
+vp_jtu
+vp_jne
+
+par(mfrow = c(1, 3))
+plot(vp_tot, digits = 2, Xnames = c("Environnement", "Site"), bg = c("forestgreen", "steelblue"))
+title(main = "Total")
+plot(vp_jtu, digits = 2, Xnames = c("Environnement", "Site"), bg = c("forestgreen", "steelblue"))
+title(main = "Renouvellement")
+plot(vp_jne, digits = 2, Xnames = c("Environnement", "Site"), bg = c("forestgreen", "steelblue"))
+title(main = "Emboîtement")
+par(mfrow = c(1, 1))
+
+
+
+dat_ne <- data.frame(vars_ne, site = site_ne)
+
+m_jne <- dbrda(bp$beta.jne ~ Matière.organique + Calcaire.Total + salinite.g.L. +
+                 silicates + phosphates + Condition(site), data = dat_ne)
+perm_ne <- how(blocks = site_ne, nperm = 999)
+set.seed(123)
+anova(m_jne, permutations = perm_ne)
+anova(m_jne, permutations = perm_ne, by = "margin")
