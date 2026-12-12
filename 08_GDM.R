@@ -38,7 +38,7 @@ d$SablesGrossiers <- NULL
 
 # salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
 summary(d$salinite.g.L.)
-d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 70
+d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 50
 
 # choix des variables :
 # on enlève sable car corrélé à argile et limon
@@ -70,8 +70,8 @@ ncol(envall)                                    # nombre de variables
 hydro <- read.csv(file.path(dossier, "hydro_final.csv"))
 coord <- hydro[!duplicated(hydro$code), 1:5]
 coord <- coord[match(rownames(pa), coord$code), ]
-anyNA(coord$Lon)                                # doit afficher FALSE
-all(coord$code == rownames(pa))                 # doit afficher TRUE
+anyNA(coord$Lon)# doit afficher FALSE
+all(coord$code == rownames(pa))# doit afficher TRUE
 
 k  <- 111.195                                   # km par degré de latitude
 xy <- data.frame(x = coord$Lon * k * cos(mean(coord$Lat) * pi / 180),
@@ -117,6 +117,7 @@ plot(mod_all, plot.layout = c(2, 2))
 mod_all_env <- gdm(sp_all, geo = FALSE)
 summary(mod_all_env)
 plot(mod_all_env, plot.layout = c(3, 3))
+
 
 
 ############################################################
@@ -193,7 +194,7 @@ set.seed(123)
 var_sel_gdm_sans_geo <- gdm.varImp(sp_all,
                                    geo = FALSE,
                                    predSelect = TRUE,
-                                   nPerm = 500,
+                                   nPerm = 999,
                                    pValue = 0.05,
                                    parallel = TRUE,
                                    cores = 20)
@@ -343,3 +344,17 @@ barplot(mat,
         xlim = c(0, 6),
         legend.text = TRUE,
         args.legend = list(x = "right", bty = "n"))
+
+
+
+
+spl <- isplineExtract(mod_sel)
+spl_df <- data.frame(variable = rep(colnames(spl$x), each = nrow(spl$x)),
+                     x = as.vector(spl$x),
+                     y = as.vector(spl$y))
+
+ggplot(spl_df, aes(x, y)) +
+  geom_line(linewidth = 0.9) +
+  facet_wrap(~ variable, scales = "free_x") +
+  labs(x = NULL, y = "Contribution à la distance écologique") +
+  theme_classic(base_size = 12)
