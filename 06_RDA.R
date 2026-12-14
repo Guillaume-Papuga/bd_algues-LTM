@@ -35,8 +35,8 @@ d$LimonsGrossiers <- NULL
 d$SablesFins <- NULL
 d$SablesGrossiers <- NULL
 
-# salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
-d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 70
+# salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu
+d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 60
 
 # choix des variables :
 # on enlève sable car corrélé à argile et limon
@@ -87,11 +87,12 @@ plot(dbr, scaling = 2)
 # 5. db-RDA avec toutes les variables de d, puis sélection pas à pas
 ############################################################
 vars_all <- as.data.frame(scale(d[rownames(pa), ]))
-anyNA(vars_all)                                          # doit afficher FALSE
 ncol(vars_all)                                           # nombre de variables
 
-dbr_all <- dbrda(cbind(pa, dummy = 1) ~ ., data = vars_all,
-                 distance = "jaccard", binary = TRUE)
+dbr_all <- dbrda(cbind(pa, dummy = 1) ~ ., 
+                 data = vars_all,
+                 distance = "jaccard",
+                 binary = TRUE)
 
 dbr_all
 RsquareAdj(dbr_all)                                      # R2 ajusté du modèle complet
@@ -118,10 +119,13 @@ vars_all$phosphates <- log1p(vars_all$phosphates)
 hist(vars_all$silicates)
 hist(vars_all$phosphates)
 
-dbr0 <- dbrda(cbind(pa, dummy = 1) ~ 1, data = vars_all,
-              distance = "jaccard", binary = TRUE)       # modèle vide
+dbr0 <- dbrda(cbind(pa, dummy = 1) ~ 1, 
+              data = vars_all,
+              distance = "jaccard",
+              binary = TRUE)       # modèle vide
 
-dbr_sel <- ordiR2step(dbr0, scope = formula(dbr_all),    # variables candidates
+dbr_sel <- ordiR2step(dbr0, 
+                      scope = formula(dbr_all),    # variables candidates
                       permutations = 999)
 
 dbr_sel                                                  # modèle retenu
@@ -129,8 +133,10 @@ dbr_sel$anova                                            # ordre d'entrée des v
 RsquareAdj(dbr_sel)
 anova(dbr_sel, by = "margin", permutations = 999)
 
+
+
 var_sel2 <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.",
-              "silicates", "phosphates")
+              "silicates", "P2O5.TOTAL")
 setdiff(var_sel2, names(d))        # doit renvoyer character(0)
 
 vars2 <- as.data.frame(scale(d[rownames(pa), var_sel2]))
@@ -149,7 +155,7 @@ mod <- dbr_sel2                    # pour le triplot
 ############################################################
 # 6. Richesses en algues et macrophytes (variables passives)
 ############################################################
-mod <- dbr_sel          # modèle à représenter : dbr, dbr_all ou dbr_sel
+mod <- dbr_sel2         # modèle à représenter : dbr, dbr_all ou dbr_sel
 # (si dbr_sel a moins de 2 axes, prendre dbr)
 
 taxa_alg   <- setdiff(names(algue), "code")

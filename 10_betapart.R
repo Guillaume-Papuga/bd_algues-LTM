@@ -371,3 +371,40 @@ for (v in vars_interet) {
   print(g)
 }
 
+###
+
+
+vars_interet <- c("salinite.g.L.", "Matière.organique", "Calcaire.Total", "silicates",
+                  "phosphates", "P2O5.TOTAL", "chlorophylleA", "ammonium",
+                  "X.C.N.", "Fer.DTPA")
+
+vars_interet %in% names(env_nv)
+
+# Toutes les espèces présentes dans au moins une lagune
+taxons_tous <- colnames(pa_nv)[colSums(pa_nv) > 0]
+length(taxons_tous)
+
+for (v in vars_interet) {
+  
+  df_niche <- NULL
+  for (t in taxons_tous) {
+    df_niche <- rbind(df_niche,
+                      data.frame(taxon  = paste0(gsub(".", " ", t, fixed = TRUE),
+                                                 " (", sum(pa_nv[, t]), ")"),
+                                 valeur = env_nv[pa_nv[, t] == 1, v]))
+  }
+  
+  # taxons triés par médiane de la variable
+  df_niche$taxon <- reorder(df_niche$taxon, df_niche$valeur, FUN = median, na.rm = TRUE)
+  
+  g <- ggplot(df_niche, aes(x = valeur, y = taxon)) +
+    geom_boxplot(fill = "grey90", outlier.shape = NA) +
+    geom_jitter(height = 0.15, size = 1) +
+    geom_vline(xintercept = median(env_nv[, v], na.rm = TRUE), linetype = "dashed", color = "red") +
+    labs(x = v, y = NULL,
+         caption = "Boîtes : lagunes où le taxon est présent (nombre de lagunes entre parenthèses).\nPointillés rouges : médiane de toutes les lagunes.") +
+    theme_classic() +
+    theme(plot.caption = element_text(hjust = 0))
+  
+  print(g)
+}
