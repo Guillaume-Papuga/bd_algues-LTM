@@ -61,7 +61,7 @@ rownames(pa) <- pa$code
 pa$code <- NULL
 
 envall <- d[rownames(pa), ]
-ncol(envall)                                    # nombre de variables
+ncol(envall)  # nombre de variables
 
 
 ############################################################
