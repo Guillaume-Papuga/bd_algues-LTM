@@ -361,7 +361,7 @@ sal_rich$salinite <- env$salinite.g.L.[match(sal_rich$code, env$code)]
 
 # salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
 sal_rich$imputee <- is.na(sal_rich$salinite)
-sal_rich$salinite[sal_rich$imputee] <- 70
+sal_rich$salinite[sal_rich$imputee] <- 60
 
 # sites ordonnés par salinité médiane (pour la figure)
 sal_rich$site_o <- reorder(sal_rich$site, sal_rich$salinite, FUN = median)

@@ -38,7 +38,7 @@ d$SablesGrossiers <- NULL
 
 # salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu, ici 70
 summary(d$salinite.g.L.)
-d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 50
+d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 60
 
 # choix des variables :
 # on enlève sable car corrélé à argile et limon
