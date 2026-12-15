@@ -375,7 +375,7 @@ p_sal_box <- ggplot(sal_rich, aes(x = site_o, y = salinite, fill = site_o)) +
   scale_fill_brewer(palette = "Set3") +
   scale_x_discrete(labels = scales::label_wrap(12)) +
   labs(x = NULL, y = "Salinité (g/L)",
-       caption = "Points : lagunes. Une lagune a une salinité imposée à 70 g/L (valeur hors limite).") +
+       caption = "Points : lagunes. Une lagune a une salinité imposée à 60 g/L (valeur hors limite).") +
   theme_minimal(base_size = 12) +
   theme(legend.position    = "none",
         panel.grid.major.x = element_blank(),

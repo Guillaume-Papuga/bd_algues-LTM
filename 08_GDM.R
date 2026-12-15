@@ -101,8 +101,8 @@ sp_all <- formatsitepair(bioData = bio,
                          XColumn = "x",
                          YColumn = "y",
                          predData = pred_all)
-dim(sp_all)                                     # 1275 paires attendues
-table(table(sp_all$s1.xCoord))                  # 1 lagune en s1 avec 50 lignes, 1 avec 49, 1 avec 48...
+dim(sp_all)# 1275 paires attendues
+table(table(sp_all$s1.xCoord))# 1 lagune en s1 avec 50 lignes, 1 avec 49, 1 avec 48...
 
 
 ############################################################
@@ -153,6 +153,7 @@ saveRDS(gdm_sans_geo, "output/gdm_sans_geo_999.rds")
 gdm_sans_geo <- readRDS("output/gdm_sans_geo_999.rds")
 
 gdm_sans_geo
+
 ############################################################
 # 8. Sélection des variables avec la géographie (élimination descendante, 500 permutations)
 ############################################################
@@ -231,7 +232,7 @@ sp_geo <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
 
 # 10.2 Variables de la db-RDA
 var_rda <- c("Matière.organique", "Calcaire.Total", "salinite.g.L.",
-             "silicates", "phosphates")
+             "silicates", "P2O5.TOTAL","Fer.DTPA")
 
 pred_rda <- data.frame(site_id = ids, x = xy$x, y = xy$y, envall[, var_rda])
 sp_rda <- formatsitepair(bioData = bio, bioFormat = 3, siteColumn = "site_id",
