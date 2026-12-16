@@ -348,6 +348,36 @@ p_algmac <- ggplot(rich_ab, aes(x = rich_mac, y = rich_alg)) +
 p_algmac
 
 
+# sites pour lesquels une ellipse est calculable (au moins 4 lagunes et points non alignés)
+noms <- levels(factor(rich_ab$site))
+sites_ok <- NULL
+for (s in noms) {
+  x <- rich_ab[rich_ab$site == s, c("rich_mac", "rich_alg")]
+  if (nrow(x) >= 4 && det(cov(x)) > 1e-8) sites_ok <- c(sites_ok, s)
+}
+sites_ok                                       # sites avec ellipse
+rich_ell <- rich_ab[rich_ab$site %in% sites_ok, ]
+
+p_algmac <- ggplot(rich_ab, aes(x = rich_mac, y = rich_alg)) +
+  stat_ellipse(data = rich_ell, aes(color = site, fill = site), geom = "polygon",
+               type = "norm", level = 0.6, alpha = 0.12, linewidth = 0.5,
+               show.legend = FALSE) +
+  geom_smooth(method = "lm", se = FALSE, color = "grey30", linewidth = 0.8) +
+  geom_jitter(aes(fill = site), width = 0.12, height = 0.12,
+              shape = 21, size = 3.2, color = "grey20", stroke = 0.4) +
+  scale_fill_brewer(palette = "Set3", name = NULL, limits = noms) +
+  scale_color_brewer(palette = "Set3", guide = "none", limits = noms) +
+  scale_x_continuous(breaks = 0:5) +
+  scale_y_continuous(breaks = scales::breaks_pretty()) +
+  annotate("text", x = -Inf, y = Inf, label = etiq,
+           hjust = -0.05, vjust = 1.6, size = 3.5) +
+  labs(x = "Richesse en macrophytes (nombre de taxons)",
+       y = "Richesse en algues (nombre de taxons)",
+       caption = "Ellipses : 60 % des lagunes de chaque site (loi normale), pour les sites où elle est calculable.") +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank())
+p_algmac
+
 # 8. Salinité et richesse spécifique -------------------------------------------
 # 8.1 Données : une ligne par lagune (vides comprises) -------------------------
 env <- read.csv(file.path(dossier, "env.csv"))
