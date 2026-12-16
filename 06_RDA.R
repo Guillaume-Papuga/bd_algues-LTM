@@ -27,20 +27,22 @@ rownames(env) <- env$code
 ############################################################
 d <- env[, c(7:31)]
 
-# on agrège limon fin et grossier ensemble, avec les argiles leur somme fait 1 (proportion)
-d$limon <- d$LimonsFins + d$LimonsGrossiers
+# texture : ilr entre sable et fines (argile + limons)
 d$sable <- d$SablesFins + d$SablesGrossiers
-d$fraction_fine <- d$Argile+d$limon
-d$limon <- NULL
+d$fines <- d$Argile + d$LimonsFins + d$LimonsGrossiers
 
-#Pull limon argile ensemble pour faire un ratio particule fine et particule grosse
+d$texture <- as.numeric(ilr(d[, c("sable", "fines")]))
 
-d$texture <- ilr(d[c(26:27)])#transformation isometric log ratio pour les %
+#  1 (l'ilr à deux composantes est un log du rapport)
+cor(d$texture, log(d$sable / d$fines))
 
+d$Argile <- NULL
 d$LimonsFins <- NULL
 d$LimonsGrossiers <- NULL
 d$SablesFins <- NULL
 d$SablesGrossiers <- NULL
+d$sable <- NULL
+d$fines <- NULL
 
 # salinité : 1 NA dû à l'off limite -> valeur plus élevée que le max vu
 d$salinite.g.L.[is.na(d$salinite.g.L.)] <- 60
