@@ -1,7 +1,6 @@
 library(ggplot2)
 library(dplyr)
 library(vegan)
-#install.packages("betapart")
 library(betapart)
 
 ############################################################

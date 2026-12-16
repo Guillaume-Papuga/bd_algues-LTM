@@ -355,16 +355,5 @@ r_site
 plot(r_site, main = "Mantel's test : composition vs distance (sites)")
 
 mantel(dJs, dGs, method = "spearman", permutations = 999)
-plot(dGs, dJs, xlab = "Distance géographique (km)", ylab = "Jaccard entre sites", pch = 19)
-abline(lm(as.vector(dJs) ~ as.vector(dGs)), col = "red", lwd = 2)
 
-
-envs <- vars_all[, var_ret]                        # 5 variables retenues, standardisées
-
-spat <- xy[, c("x", "y")]    # coordonnées x, y en km, brutes
-rownames(spat) <- rownames(pa)
-
-
-boxplot(as.vector(bju) ~ cut(as.vector(dG), c(0, 6, 30, 60, 100, 180)),
-        xlab = "Distance entre lagunes (km)", ylab = "Jaccard entre lagunes")
 

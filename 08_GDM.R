@@ -220,8 +220,6 @@ plot(courbe_env$n_pred, courbe_env$dev, type = "b",
      ylab = "Déviance expliquée (%)")
 
 
-
-
 ############################################################
 # 10. Tables de paires pour chaque jeu de variables
 ############################################################
